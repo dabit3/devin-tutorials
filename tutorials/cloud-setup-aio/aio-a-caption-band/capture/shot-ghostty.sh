@@ -1,6 +1,6 @@
 #!/bin/bash
 # Records the Ghostty beat on the 4K capture display (avfoundation screen 1).
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" && mkdir -p raw
 key() { osascript -e 'tell application "System Events" to key code 36'; }
 osascript -e 'tell application "System Events" to tell process "ghostty" to set frontmost to true'
 osascript -e 'tell application "System Events" to keystroke "l" using {control down}'; sleep 1
