@@ -23,13 +23,14 @@ const waitFor = async (text, ms = 60000) => {
   throw new Error('timeout waiting for ' + text);
 };
 const click = async ([x, y]) => { await p.mouse.move(x, y, { steps: 8 }); await p.mouse.click(x, y); };
+// keep the (uncaptured) pointer on empty space so nothing shows a hover state
+const [vw, vh] = await p.evaluate(() => [innerWidth, innerHeight]);
+const park = () => p.mouse.move(vw * 0.49, vh * 0.945, { steps: 6 });
 
 mark('start');
+await p.mouse.move(vw * 0.76, vh * 0.58, { steps: 6 });
 await sleep(1500);
-const box = await p.evaluate(() => {
-  const e = document.querySelector('[contenteditable="true"], textarea');
-  e.focus(); const r = e.getBoundingClientRect(); return [r.x + 40, r.y + r.height / 2];
-});
+await p.evaluate(() => document.querySelector('[contenteditable="true"], textarea').focus());
 mark('typing');
 { const c = await p.createCDPSession(); await c.send('Input.insertText', { text: '/cloud-se' }); }
 await sleep(90);
@@ -39,10 +40,26 @@ await p.keyboard.press('Enter');
 await sleep(250);
 await p.keyboard.press('Enter');
 mark('sent');
-await waitFor('Send to Devin Cloud');
+await waitFor('Scanning your local setup for what to send to Devin Cloud', 20000).catch(() => {});
+mark('scanning');
+await waitFor('Choose what to send.');
 mark('cards');
-await sleep(3000);
+await sleep(1800);
+await click(await waitFor('Bundled plugins'));
+await park();
+await waitFor('Send to Devin Cloud');
+mark('plugins');
+await sleep(2200);
+await p.evaluate(() => {
+  const t = [...document.querySelectorAll('span,div')].find(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim() === 'Gemini CLI'));
+  let e = t;
+  while (e && !(e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement;
+  e.scrollTo({ top: e.scrollHeight, behavior: 'smooth' });
+});
+mark('scrolled');
+await sleep(2200);
 await click(await waitFor('Secrets'));
+await park();
 mark('secrets');
 await waitFor('Skip this step');
 await sleep(3500);
