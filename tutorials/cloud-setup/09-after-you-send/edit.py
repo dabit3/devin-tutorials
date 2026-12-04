@@ -4,8 +4,8 @@
 import subprocess, sys
 raw, out = sys.argv[1], sys.argv[2]
 # (start s, end s, speed) in take.mov
-SEGS = [(1.3, 5.3, 1), (5.3, 7.0, 6), (7.0, 9.2, 1), (9.2, 11.4, 4), (11.4, 14.8, 1),
-        (14.8, 16.9, 4), (16.9, 20.6, 1)]
+SEGS = [(1.3, 4.8, 1), (4.8, 7.8, 6), (7.8, 9.3, 1), (9.3, 10.9, 4), (10.9, 15.6, 1),
+        (15.6, 18.0, 4), (18.0, 21.6, 1)]
 dur = sum((b - a) / k for a, b, k in SEGS)
 parts = [f"[0:v]trim={a}:{b},setpts=(PTS-STARTPTS)/{k},fps=60[s{i}]" for i, (a, b, k) in enumerate(SEGS)]
 fc = ";".join(parts) + ";" + "".join(f"[s{i}]" for i in range(len(SEGS))) + \

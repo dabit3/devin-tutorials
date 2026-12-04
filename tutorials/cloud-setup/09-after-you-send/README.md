@@ -2,7 +2,7 @@
 
 15 s, 3840x2160, 60 fps, H.264, silent. Real Devin Desktop 3.16 footage (dark theme) of the step after
 **Send to Devin Cloud**: the Cloud setup run card shows **Sent**, **Open** lists each item with its result
-(**Created**), and the same run is listed under **Customize > Cloud Setup**.
+(**Created**, **Updated**), and the same run is listed under **Customize > Cloud Setup**.
 
 The look: one fixed full-frame shot of the app, made readable by the app's own UI zoom. There is no
 zoom, crop or pan in the edit. No captions, cursors or overlays are added; the pointer is the real macOS
@@ -18,6 +18,7 @@ pointer. Static stretches are only sped up; UI is never drawn, moved or composit
 | `capture.sh` | The one take: Open -> scroll the results -> Back to cloud setup -> click the run again. |
 | `edit.py` | Trims and speeds up static stretches with ffmpeg, adds a short fade out, writes the final MP4. |
 
-Run: `./setup-demo.sh`, run `/cloud-setup` in a local session on the project, send every card,
+Run: `./setup-demo.sh`; so the Blueprint card gets a draft, set `~/.config/devin/config.json` to
+`{"version":1,"agent":{"subagent_model":"swe-2-high"}}`. Then run `/cloud-setup` in a local session on the project, send every card,
 hide the side panel, then `./capture.sh && python3 edit.py ~/cs09raw cs09-after-you-send.mp4`.
 The raw take is not committed.
