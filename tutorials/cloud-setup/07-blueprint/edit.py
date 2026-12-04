@@ -5,7 +5,7 @@ import os, subprocess, sys, numpy as np, cv2
 SRC, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
 W, H, FPS = 3840, 2160, 60
-# (source start, source end) in seconds, played at 1x
+# (source start, source end) in seconds, played at 1x; hand-tuned to takes/take4.json, retune for a new take
 SEGS = [(1.6, 6.1), (54.9, 57.3), (58.9, 61.9), (65.6, 70.9)]
 # camera keys on the output timeline: (t, cx, cy, crop width)
 KEYS = [
@@ -46,7 +46,7 @@ for a, b in SEGS:
                            stdout=subprocess.PIPE)
     for _ in range(cnt):
         buf = dec.stdout.read(W * H * 3)
-        if len(buf) < W * H * 3: break
+        if len(buf) < W * H * 3: sys.exit(f'{SRC} ends before {b}s: retune SEGS to the new take')
         t = n / FPS
         img = frame(np.frombuffer(buf, np.uint8).reshape(H, W, 3), *cam(t))
         k = min(1.0, (total - t) / FADE)
