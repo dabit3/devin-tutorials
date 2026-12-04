@@ -34,8 +34,8 @@ open -na "Google Chrome" --args --user-data-dir=$PWD/chrome-web --remote-debuggi
 
 ## Capture
 
-1. `GHOSTTY_PID=<pid> node term-take.mjs` brings Ghostty to the front, clears it and records while it types
-   `cd ~/.claude/projects/*cs06-orbit/memory`, `ls`, `cat cs06-seed-data.md`, `cat MEMORY.md`. Writes `term.mp4` and `term-events.json`.
+1. `GHOSTTY_PID=<pid> PICK1=<file> node term-take.mjs` brings Ghostty to the front, clears it and records while it types
+   `cd ~/.claude/projects/*cs06-orbit/memory`, `ls`, `cat $PICK1`, `cat MEMORY.md`. Writes `term.mp4` and `term-events.json`.
 2. `node take.mjs` (Node 22) records the 4K display with ffmpeg/avfoundation (`SCREEN=1` is its index) and
    drives the real Desktop UI over CDP: types `/cloud-setup memory`, waits for the Memory panel, checks `PICK1` (a file)
    and `PICK2` (a note), clicks **Send to Devin Cloud**, and waits for the **Sent** run card. Writes `raw.mp4` and `events.json`.

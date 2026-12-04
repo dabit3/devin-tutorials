@@ -3,7 +3,8 @@
 import { spawn, execFileSync } from 'child_process';
 import fs from 'fs';
 const SCREEN = process.env.SCREEN ?? '1';
-const CMDS = ['cd ~/.claude/projects/*cs06-orbit/memory', 'ls', 'cat cs06-seed-data.md', 'cat MEMORY.md'];
+const PICK1 = process.env.PICK1 ?? 'cs06-seed-data.md'; // the memory file take.mjs sends; use the same PICK1
+const CMDS = ['cd ~/.claude/projects/*cs06-orbit/memory', 'ls', `cat ${PICK1}`, 'cat MEMORY.md'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const osa = s => execFileSync('osascript', ['-e', `tell application "System Events" to ${s}`]);
 osa(`set frontmost of (first process whose unix id is ${process.env.GHOSTTY_PID}) to true`);
