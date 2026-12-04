@@ -8,8 +8,8 @@ import { writeFileSync } from 'node:fs';
 const [shot, out = 'beats.json'] = process.argv.slice(2);
 const ORG = 'https://app.devin.ai/org/thequantexplorer';
 const SHOTS = {
-  plugins: { url: `${ORG}/customize?tab=plugins`, open: 'button[aria-label="Search plugins"]', query: 'cs02c-ledger' },
-  secrets: { url: `${ORG}/settings/secrets?tab=personal`, open: 'input[placeholder="Search secrets"]', query: 'CS02C_STRIPE' },
+  plugins: { url: `${ORG}/customize?tab=plugins`, open: 'button[aria-label="Search plugins"]', query: process.env.PROJECT || 'cs02c-ledger' },
+  secrets: { url: `${ORG}/settings/secrets?tab=personal`, open: 'input[placeholder="Search secrets"]', query: process.env.SECRET || 'CS02C_STRIPE' },
 };
 const s = SHOTS[shot];
 const sleep = ms => new Promise(r => setTimeout(r, ms));

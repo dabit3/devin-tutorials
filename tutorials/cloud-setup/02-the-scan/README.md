@@ -13,7 +13,7 @@ All footage is real, with no mock-ups or composites. Each shot is one fixed full
 
 - `cs02-record.sh`: records the 1920×1080@2x virtual display (AVFoundation screen 1) at 60 fps until Ctrl-C.
 - `cs02-take.mjs`: drives the Desktop take over CDP (Desktop launched with `--remote-debugging-port=9335`). It types `/cloud-setup` (it inserts `/cloud-se` first so the command menu shows only `/cloud-setup`), waits for the cards, opens Bundled plugins, scrolls, sends them, clears the Copilot plugin, sends the rest, selects `$SECRET` (default `CS02C_STRIPE_KEY`) in Secrets, sends it, then closes the side panel. It logs the time of each beat. The pointer is not recorded and is parked on empty space so nothing shows a hover state.
-- `cs02-web.mjs`: drives one web-app shot over CDP (Chrome on port 9336): `plugins` or `secrets`. It opens the page in fullscreen, types the search and logs the beats.
+- `cs02-web.mjs`: drives one web-app shot over CDP (Chrome on port 9336): `plugins` or `secrets`. It opens the page in fullscreen, types the search (`$PROJECT`, default `cs02c-ledger`, or `$SECRET`, default `CS02C_STRIPE`) and logs the beats. Set `PROJECT` and `SECRET` to the demo folder and secret for a retake with new names.
 - `cs02-edit.py`: cuts the five takes into the final video (needs `numpy`, `pillow`, `ffmpeg`).
 
 ## Reproduce
