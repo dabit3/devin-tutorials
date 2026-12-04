@@ -11,6 +11,7 @@ rm -f events.log
 node act.mjs park 1300,700
 ffmpeg -loglevel error -y -f avfoundation -capture_cursor 0 -framerate 60 -pixel_format nv12 -i "$SCREEN:none" \
   -c:v h264_videotoolbox -b:v 45M -g 60 take.mkv & FF=$!
+trap 'kill -INT $FF 2>/dev/null; wait $FF || true' EXIT
 sleep 0.3; node act.mjs mark rec_start; sleep 2.5
 node act.mjs click Prompt focus; sleep 0.6
 node act.mjs type /cloud-setup; sleep 8
@@ -22,4 +23,3 @@ for y in 239 295; do node act.mjs click 786,$y memory; sleep 0.45; done         
 node act.mjs park; sleep 1.2; node act.mjs click "Send to Devin Cloud" send_memory; node act.mjs park; sleep 12
 node act.mjs click Install install_conn; node act.mjs park; sleep 11
 node act.mjs mark end_hold; sleep 3
-kill -INT $FF; wait $FF || true
