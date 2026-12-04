@@ -8,7 +8,7 @@
 # {"subagent_model":"swe-2-high"},"read_config_from":{"cloud":false}} (Blueprint draft; no personal hooks).
 # Clicks move the real cursor (./mouse, from mouse.m: clang -framework CoreGraphics -framework
 # CoreFoundation mouse.m -o mouse; needs Accessibility) and ffmpeg records it.
-# Waits between steps are long on purpose; edit.py cuts them out. Run local.sh first, then web.sh and test.sh.
+# Waits between steps are long on purpose; edit.py cuts them out. Then run web.sh and test.sh.
 set -euo pipefail
 cd "$(dirname "$0")"
 SCREEN=${SCREEN:-1}   # avfoundation index of the virtual display (ffmpeg -f avfoundation -list_devices true -i "")
