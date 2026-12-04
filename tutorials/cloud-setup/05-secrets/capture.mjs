@@ -1,0 +1,284 @@
+// Captures real 4K 60fps dark-mode footage of the Devin Desktop /cloud-setup Secrets card flow.
+// Prerequisites:
+//   - Devin Desktop running with --remote-debugging-port=9335 in fullscreen on a 3840x2160 HiDPI virtual display
+//   - Local session open with `/cloud-setup secrets` showing the Secrets side panel (all unselected)
+// Usage:
+//   OUT_DIR=/tmp/cs05_work node capture.mjs
+
+import { spawn } from 'child_process';
+import fs from 'fs';
+import path from 'path';
+
+const CDP_BASE = process.env.CDP || 'http://127.0.0.1:9335';
+const AVF_INDEX = process.env.AVF_INDEX || '1';
+const OUT_DIR = process.env.OUT_DIR || '/tmp/cs05_work';
+fs.mkdirSync(OUT_DIR, { recursive: true });
+
+const RAW_MP4 = path.join(OUT_DIR, 'raw.mp4');
+const EVENTS_JSON = path.join(OUT_DIR, 'events.json');
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const targets = await (await fetch(`${CDP_BASE}/json/list`)).json();
+const page = targets.find(t => t.type === 'page');
+if (!page) throw new Error('No Devin Desktop page target found on ' + CDP_BASE);
+
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((res, rej) => {
+  ws.onopen = res;
+  ws.onerror = rej;
+});
+
+const send = (method, params = {}) =>
+  new Promise(resolve => {
+    const id = Math.floor(Math.random() * 1e9);
+    const handler = e => {
+      const m = JSON.parse(e.data);
+      if (m.id === id) {
+        ws.removeEventListener('message', handler);
+        resolve(m.result ?? m.error);
+      }
+    };
+    ws.addEventListener('message', handler);
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+
+const evalJS = async expression => {
+  const r = await send('Runtime.evaluate', { expression, returnByValue: true });
+  return r?.result?.value;
+};
+
+const dims = await evalJS('({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio })');
+console.log('Viewport:', dims);
+
+// Scale CSS coords -> 3840x2160 pixel coords
+const SX = 3840 / dims.w;
+const SY = 2160 / dims.h;
+const to4k = box =>
+  box
+    ? {
+        x: Math.round(box.x * SX),
+        y: Math.round(box.y * SY),
+        w: Math.round(box.w * SX),
+        h: Math.round(box.h * SY),
+        cx: Math.round((box.x + box.w / 2) * SX),
+        cy: Math.round((box.y + box.h / 2) * SY),
+      }
+    : null;
+
+const getBoxByLabel = (label, minX = 0) =>
+  evalJS(`(() => {
+    const els = [...document.querySelectorAll('[aria-label=' + JSON.stringify(${JSON.stringify(label)}) + ']')]
+      .filter(el => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.x >= ${minX}; });
+    const el = els[els.length - 1];
+    if (!el) return null;
+    const b = el.getBoundingClientRect();
+    return { x: b.x, y: b.y, w: b.width, h: b.height };
+  })()`);
+
+const getBoxByText = (text, selector = 'button') =>
+  evalJS(`(() => {
+    const els = [...document.querySelectorAll(${JSON.stringify(selector)})]
+      .filter(e => (e.innerText || '').trim() === ${JSON.stringify(text)} && e.getBoundingClientRect().width > 0);
+    const el = els[els.length - 1];
+    if (!el) return null;
+    const b = el.getBoundingClientRect();
+    return { x: b.x, y: b.y, w: b.width, h: b.height };
+  })()`);
+
+const getPanelBounds = () =>
+  evalJS(`(() => {
+    const el = [...document.querySelectorAll('h1,h2,h3,div,span')]
+      .find(e => e.textContent?.trim() === 'Grouped by the file each one was found in. Select the ones that go to Devin Cloud.');
+    if (!el) return null;
+    let p = el;
+    while (p && p.getBoundingClientRect().height < 400) p = p.parentElement;
+    const b = p.getBoundingClientRect();
+    return { x: b.x, y: b.y, w: b.width, h: b.height };
+  })()`);
+
+// Clean Frame 0: blur active element, dismiss notifications, park pointer in empty dark canvas
+const cleanCanvas = async () => {
+  await evalJS(`(() => {
+    if (document.activeElement) document.activeElement.blur();
+    getSelection()?.removeAllRanges();
+    for (const e of document.querySelectorAll('[aria-label="Dismiss notification"], [aria-label^="Clear Notification"]')) {
+      if (e.getBoundingClientRect().width) e.click();
+    }
+  })()`);
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 60, y: 500 });
+};
+
+await cleanCanvas();
+await sleep(600);
+
+// Start native 4K 60fps avfoundation capture
+const ffArgs = [
+  '-y',
+  '-f', 'avfoundation',
+  '-capture_cursor', '0',
+  '-framerate', '60',
+  '-pixel_format', 'nv12',
+  '-i', `${AVF_INDEX}:none`,
+  '-c:v', 'h264_videotoolbox',
+  '-b:v', '45M',
+  '-pix_fmt', 'yuv420p',
+  RAW_MP4,
+];
+
+console.log('Starting ffmpeg capture ->', RAW_MP4);
+const ff = spawn('ffmpeg', ffArgs, { stdio: ['pipe', 'pipe', 'pipe'] });
+let ffStarted = false;
+let t0 = 0;
+
+await new Promise((resolve, reject) => {
+  const onData = chunk => {
+    const s = chunk.toString();
+    if (!ffStarted && s.includes('frame=')) {
+      ffStarted = true;
+      t0 = performance.now();
+      resolve();
+    }
+  };
+  ff.stderr.on('data', onData);
+  ff.on('error', reject);
+  setTimeout(() => {
+    if (!ffStarted) {
+      ffStarted = true;
+      t0 = performance.now();
+      resolve();
+    }
+  }, 2500);
+});
+
+const nowSec = () => +( (performance.now() - t0) / 1000 ).toFixed(4);
+
+const events = {
+  dims,
+  scale: { sx: SX, sy: SY },
+  marks: {},
+  cursor: [],
+  clicks: [],
+  boxes: {},
+};
+
+let curX = 960;
+let curY = 520;
+
+const smoothMove = async (targetCssX, targetCssY, durationMs = 520) => {
+  const x0 = curX;
+  const y0 = curY;
+  const steps = Math.max(12, Math.round(durationMs / 16));
+  const startT = nowSec();
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    // Cubic ease-in-out
+    const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    const x = x0 + (targetCssX - x0) * e;
+    const y = y0 + (targetCssY - y0) * e;
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    events.cursor.push({ t: nowSec(), x: Math.round(x * SX), y: Math.round(y * SY) });
+    if (i < steps) await sleep(durationMs / steps);
+  }
+  curX = targetCssX;
+  curY = targetCssY;
+  return startT;
+};
+
+const clickBox = async (box, moveMs = 520, prePauseMs = 180, postPauseMs = 350, name = '') => {
+  const tx = box.x + box.w / 2;
+  const ty = box.y + box.h / 2;
+  await smoothMove(tx, ty, moveMs);
+  await sleep(prePauseMs);
+  const tClick = nowSec();
+  events.clicks.push({ t: tClick, x: Math.round(tx * SX), y: Math.round(ty * SY), name });
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: tx, y: ty, button: 'left', clickCount: 1 });
+  await sleep(55);
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: tx, y: ty, button: 'left', clickCount: 1 });
+  await sleep(postPauseMs);
+  return tClick;
+};
+
+// --- BEAT 0: Clean opening frame (no cursor visible yet) ---
+events.marks.openStart = nowSec();
+events.boxes.panel = to4k(await getPanelBounds());
+await sleep(1100);
+
+// --- BEAT 1: Click CS05_STRIPE_API_KEY to inspect, then reveal with eye icon ---
+const stripeRow = await getBoxByLabel('CS05_STRIPE_API_KEY');
+if (!stripeRow) throw new Error('CS05_STRIPE_API_KEY row not found');
+events.boxes.stripeRow = to4k(stripeRow);
+
+// Start cursor gently near the right side of the panel
+curX = stripeRow.x + 260;
+curY = stripeRow.y + 120;
+events.marks.cursorAppear = nowSec();
+events.cursor.push({ t: events.marks.cursorAppear, x: Math.round(curX * SX), y: Math.round(curY * SY) });
+
+events.marks.openSecret = await clickBox(
+  { x: stripeRow.x + 80, y: stripeRow.y, w: 180, h: stripeRow.h },
+  520,
+  180,
+  650,
+  'open_secret'
+);
+
+const eyeBtn = await getBoxByLabel('Show value: CS05_STRIPE_API_KEY');
+const valInput = await getBoxByLabel('Value of CS05_STRIPE_API_KEY');
+if (!eyeBtn) throw new Error('Eye button not found');
+events.boxes.eyeBtn = to4k(eyeBtn);
+events.boxes.valInput = to4k(valInput);
+
+events.marks.revealClick = await clickBox(eyeBtn, 560, 260, 1450, 'reveal_eye');
+
+const backBtn = await getBoxByLabel('Back', 700);
+if (!backBtn) throw new Error('Back button not found');
+events.boxes.backBtn = to4k(backBtn);
+events.marks.backClick = await clickBox(backBtn, 460, 160, 550, 'back_to_list');
+
+// --- BEAT 2: Select ONLY 2 secrets (CS05_STRIPE_API_KEY + CS05_WEBHOOK_SIGNING_SECRET) ---
+const chkStripe = await getBoxByLabel('Add secret CS05_STRIPE_API_KEY');
+const chkWebhook = await getBoxByLabel('Add secret CS05_WEBHOOK_SIGNING_SECRET');
+if (!chkStripe || !chkWebhook) throw new Error('Checkboxes not found');
+events.boxes.chkStripe = to4k(chkStripe);
+events.boxes.chkWebhook = to4k(chkWebhook);
+
+events.marks.select1 = await clickBox(chkStripe, 500, 180, 480, 'select_stripe');
+events.marks.select2 = await clickBox(chkWebhook, 440, 180, 620, 'select_webhook');
+
+// --- BEAT 3: Click "Send to Devin Cloud" ---
+const sendBtn = await getBoxByText('Send to Devin Cloud', 'button');
+if (!sendBtn) throw new Error('Send to Devin Cloud button not found');
+events.boxes.sendBtn = to4k(sendBtn);
+
+events.marks.sendClick = await clickBox(sendBtn, 620, 260, 300, 'send_to_cloud');
+
+// Wait for real Sent confirmation on screen (up to 25s)
+events.marks.sendConfirmed = null;
+for (let i = 0; i < 100; i++) {
+  await sleep(250);
+  const txt = await evalJS('document.body.innerText');
+  if (
+    txt.includes('2 sent') ||
+    txt.includes('Sent to Devin Cloud') ||
+    txt.includes('Cloud setup run') ||
+    /\bSent\b/.test(txt)
+  ) {
+    events.marks.sendConfirmed = nowSec();
+    console.log('Confirmed sent at', events.marks.sendConfirmed, 's');
+    break;
+  }
+}
+
+// Park cursor off-target and hold 2.2s on final confirmed state
+await sleep(2200);
+events.marks.end = nowSec();
+
+// Stop ffmpeg cleanly
+ff.stdin.write('q');
+await new Promise(resolve => ff.on('close', resolve));
+
+fs.writeFileSync(EVENTS_JSON, JSON.stringify(events, null, 2));
+console.log('Saved:', RAW_MP4, EVENTS_JSON);
+console.log('Marks:', events.marks);
+ws.close();
