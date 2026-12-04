@@ -36,6 +36,8 @@ node web.mjs memory; mark memory; sleep 4; stop
 open -na Ghostty --args --config-default-files=false --config-file="$PWD/ghostty.conf" "--command=/usr/bin/env PS1='%1~ %# ' /bin/zsh -f"
 read -p "Make the Ghostty window full screen on the virtual display (Cmd+Return), then press Enter "
 key() { osascript -e 'on run a' -e 'tell application "System Events" to keystroke (item 1 of a)' -e 'tell application "System Events" to key code 36' -e 'end run' "$1"; }
+G=$(pgrep -nf "config-file=$PWD/ghostty.conf")
+osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $G) to true"; sleep 0.5
 key "cd ~/repos/acme-legacy-billing && clear"; sleep 1; /tmp/mouse move 3500 2100 0.1
 VD=1 ./rec.sh "$RAW/term.mov" & sleep 2
 while IFS= read -r l; do key "$l"; sleep 0.7; done < local-setup.txt; sleep 4; stop
