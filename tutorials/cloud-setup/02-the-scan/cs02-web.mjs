@@ -8,8 +8,8 @@ import { writeFileSync } from 'node:fs';
 const [shot, out = 'beats.json'] = process.argv.slice(2);
 const ORG = 'https://app.devin.ai/org/thequantexplorer';
 const SHOTS = {
-  plugins: { url: `${ORG}/customize?tab=plugins`, open: 'button[aria-label="Search plugins"]', query: 'explorer-ledger' },
-  secrets: { url: `${ORG}/settings/secrets?tab=personal`, open: 'input[placeholder="Search secrets"]', query: 'LEDGER_STRIPE' },
+  plugins: { url: `${ORG}/customize?tab=plugins`, open: 'button[aria-label="Search plugins"]', query: 'cs02c-ledger' },
+  secrets: { url: `${ORG}/settings/secrets?tab=personal`, open: 'input[placeholder="Search secrets"]', query: 'CS02C_STRIPE' },
 };
 const s = SHOTS[shot];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -24,7 +24,7 @@ const mark = k => { beats[k] = Date.now() / 1000; console.log(k, beats[k]); };
 const [vw, vh] = await p.evaluate(() => [innerWidth, innerHeight]);
 const park = () => p.mouse.move(vw * 0.6, vh * 0.97);
 
-await p.goto(s.url, { waitUntil: 'networkidle2' });
+await p.goto(s.url, { waitUntil: 'domcontentloaded' });
 await p.waitForSelector(s.open, { timeout: 30000 });
 await park();
 await sleep(2500);

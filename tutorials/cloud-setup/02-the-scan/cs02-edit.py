@@ -1,27 +1,30 @@
 """Edit the real takes into the final cut: untouched full frames (no crop, zoom or pan), hard cuts,
 speed changes that trim the waits, and a small end mark.
 
-usage: python3 cs02-edit.py web-before.mp4 desktop.mp4 web-plugins.mp4 web-secrets.mp4 out.mp4
+usage: python3 cs02-edit.py web-plugins-before.mp4 web-secrets-before.mp4 desktop.mp4 web-plugins-after.mp4 web-secrets-after.mp4 out.mp4
 """
 import subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-WEB0, DESK, WEBP, WEBS, OUT = sys.argv[1:6]
+WEBP0, WEBS0, DESK, WEBP, WEBS, OUT = sys.argv[1:7]
 W, H, FPS = 3840, 2160, 60
 # (take, source in, source out, speed). Each row is one fixed full-frame shot; rows meet at hard cuts.
 CUTS = [
-    (WEB0, 10.70, 12.70, 1.0),    # Devin Cloud plugins: no ledger-api plugin yet
-    (DESK, 9.15, 9.65, 0.5),      # /cloud-setup: the scan drafts the cards
-    (DESK, 9.65, 11.30, 1.0),     # the plan: Bundled plugins, Secrets
-    (DESK, 11.30, 12.00, 3.0),    # click
-    (DESK, 12.00, 15.90, 1.0),    # one plugin per local agent
-    (DESK, 15.90, 16.60, 1.0),    # Send to Devin Cloud
-    (DESK, 135.20, 136.60, 1.0),  # Secrets: names only, values redacted
-    (DESK, 136.60, 138.60, 1.0),  # select one, Send to Devin Cloud
-    (DESK, 157.90, 160.40, 1.0),  # both cards Sent
-    (WEBP, 10.30, 12.80, 1.0),    # same page: the plugins are now in Devin Cloud
-    (WEBS, 8.20, 10.90, 1.0),     # and the one selected secret
+    (WEBP0, 10.80, 12.80, 1.0),   # Devin Cloud plugins: no cs02c-ledger plugin yet
+    (WEBS0, 10.53, 12.53, 1.0),   # Devin Cloud secrets (Myself): no CS02C_STRIPE_KEY yet
+    (DESK, 5.62, 5.80, 0.25),     # /cloud-setup: the scan
+    (DESK, 5.80, 7.00, 1.0),      # the plan: Bundled plugins, Secrets
+    (DESK, 7.00, 7.75, 3.0),      # click
+    (DESK, 7.75, 12.00, 1.0),     # one plugin per local agent
+    (DESK, 12.00, 13.95, 1.0),    # clear Copilot, Send to Devin Cloud with 4 selected
+    (DESK, 13.95, 15.40, 1.0),    # Secrets: names only, values redacted
+    (DESK, 15.40, 17.45, 1.0),    # select one, Send to Devin Cloud
+    (DESK, 19.40, 25.40, 6.0),    # sending
+    (DESK, 25.40, 28.40, 3.0),
+    (DESK, 28.40, 30.00, 1.0),    # both cards Sent
+    (WEBP, 10.64, 12.84, 1.0),    # same page: the 4 plugins are now in Devin Cloud
+    (WEBS, 10.71, 13.31, 1.0),    # and the one selected secret
 ]
 TEXT = "Read-only until you send."
 MARK_AT = 1.6  # seconds before the end

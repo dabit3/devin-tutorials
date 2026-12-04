@@ -3,6 +3,7 @@
 import puppeteer from 'puppeteer-core';
 import { writeFileSync } from 'node:fs';
 const out = process.argv[2] || 'beats.json';
+const SECRET = process.env.SECRET || 'CS02C_STRIPE_KEY';
 const b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9335', defaultViewport: null });
 const p = (await b.pages()).find(p => p.url().includes('workbench'));
 const beats = {};
@@ -58,22 +59,26 @@ await p.evaluate(() => {
 });
 mark('scrolled');
 await sleep(2200);
+// Devin Cloud does not list a Copilot plugin, so leave it out to keep the sent and listed counts equal
+await p.evaluate(() => document.querySelector('[role="checkbox"][aria-label$="-copilot"]').click());
+mark('deselected');
+await sleep(1500);
 await click(await waitFor('Send to Devin Cloud'));
 await park();
 mark('sentplugins');
 await waitFor('Skip this step');   // the panel moves on to Secrets
 mark('secrets');
 await sleep(1500);
-await p.evaluate(() => document.querySelector('[aria-label="Add secret LEDGER_STRIPE_KEY"]').click());
+await p.evaluate(n => document.querySelector(`[aria-label="Add secret ${n}"]`).click(), SECRET);
 mark('selected');
 await sleep(1800);
 await click(await waitFor('Send to Devin Cloud'));
 await park();
 mark('sentsecret');
-await waitFor('Cloud setup run');
 await sleep(1500);
-// close the side panel so the chat shows both cards as Sent
+// the panel turns into a New tab launcher; close it so the chat shows both cards as Sent
 await p.evaluate(() => document.querySelector('[aria-label="Exit full width"]')?.click());
+await waitFor('Cloud setup run');
 mark('after');
 await sleep(3000);
 mark('end');
