@@ -187,31 +187,30 @@ async function main() {
     if (fs.existsSync(f)) fs.unlinkSync(f);
   }
   const restoreGhosttyConfig = ensureGhosttyConfig();
+  let ghosttyProc = null;
   let rec = null;
   let stopped = false;
   try {
     writeDemoScript();
 
-    try {
-      execFileSync("killall", ["ghostty"], { stdio: "ignore" });
-    } catch {
-      // not running
-    }
-    await sleep(400);
-
-    execFileSync("open", ["-na", "/Applications/Ghostty.app", "--args", "-e", DEMO_SCRIPT]);
+    ghosttyProc = spawn("/Applications/Ghostty.app/Contents/MacOS/ghostty", ["-e", DEMO_SCRIPT], {
+      stdio: "ignore",
+    });
 
     // Wait for shell inside Ghostty to initialize
     for (let i = 0; i < 60 && !fs.existsSync(READY_FILE); i++) {
       await sleep(100);
     }
+    if (!fs.existsSync(READY_FILE)) {
+      throw new Error("Ghostty demo shell did not become ready within 6s.");
+    }
     await sleep(600);
 
-    // Move Ghostty to Display 3 (1920x1080 hiDPI virtual display) and fullscreen it
+    // Move this Ghostty window to Display 3 (1920x1080 hiDPI virtual display) and fullscreen it
     execFileSync("osascript", [
       "-e",
       `tell application "System Events"
-        tell process "ghostty"
+        tell (first process whose unix id is ${ghosttyProc.pid})
           set frontmost to true
           set w to window 1
           set position of w to {1600, 0}
@@ -248,10 +247,12 @@ async function main() {
     if (rec && !stopped) {
       await rec.stop().catch(() => {});
     }
-    try {
-      execFileSync("killall", ["ghostty"], { stdio: "ignore" });
-    } catch {
-      // already exited
+    if (ghosttyProc && ghosttyProc.exitCode === null) {
+      try {
+        ghosttyProc.kill("SIGTERM");
+      } catch {
+        // already exited
+      }
     }
     restoreGhosttyConfig();
   }
