@@ -15,7 +15,7 @@ const ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'avfoundation', '-
   '-c:v', 'h264_videotoolbox', '-b:v', '40M', '-pix_fmt', 'yuv420p', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
 const done = new Promise(r => ff.on('close', r));
 T0 = Date.now(); await sleep(1500);
-if (ff.exitCode !== null || !fs.statSync(OUT, { throwIfNoEntry: false })?.size) { console.log('ffmpeg is not recording'); process.exit(1); }
+if (ff.exitCode !== null || !fs.statSync(OUT, { throwIfNoEntry: false })?.size) { console.log('ffmpeg is not recording'); ff.kill('SIGKILL'); process.exit(1); }
 mark('start'); await sleep(400);
 mark('type-mcp'); await type('cat .mcp.json'); enter(); mark('mcp');
 await sleep(1600);
