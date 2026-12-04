@@ -27,9 +27,11 @@ mark('type', { box: prompt });
 await ev(`document.querySelector('[aria-label=Prompt]').focus()`);
 for (const ch of '/cloud-setup memory') { await send('Input.insertText', { text: ch }); await sleep(55); }
 await sleep(350); mark('enter'); await key();
-await until(() => ev(`!document.body.innerText.includes('Your Bots')`), 15000, 'the session view'); mark('view');
-await sleep(700);
-if (await ev(`!!document.querySelector('[aria-label=Prompt]')&&document.querySelector('[aria-label=Prompt]').textContent.includes('cloud-setup')`)) { await key(); mark('enter2'); }
+const tEnter = Date.now(); let retried = false; // a first Enter can leave the command in the Home composer
+await until(async () => {
+  if (!retried && Date.now() - tEnter > 700 && await ev(`!!document.querySelector('[aria-label=Prompt]')&&document.querySelector('[aria-label=Prompt]').textContent.includes('cloud-setup')`)) { retried = true; await key(); mark('enter2'); }
+  return ev(`!document.body.innerText.includes('Your Bots')`);
+}, 15000, 'the session view'); mark('view');
 await until(() => rowBox('Release branches'), 120000, 'the Memory panel');
 mark('panel', { box: await ev(`(()=>{const c=[...document.querySelectorAll('[role=checkbox]')].map(e=>e.getBoundingClientRect());return [c[0].x,c[0].y]})()`) });
 await sleep(1600);
