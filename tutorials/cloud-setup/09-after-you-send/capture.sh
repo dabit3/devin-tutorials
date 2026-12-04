@@ -20,7 +20,7 @@ osascript -e 'tell application "Devin" to activate'
 read -p "Send '/cloud-setup blueprint' in Devin Desktop and click Send to Devin Cloud, then press Enter "
 osascript -e 'tell application "Google Chrome" to activate'; node web.mjs env
 VD=1 ./rec.sh "$RAW/env.mov" &
-until [ "$(build)" != "Building snapshot" ]; do sleep 10; done; stop
+until [ "$(build)" = "Last built" ]; do sleep 10; done; stop
 VD=1 ./rec.sh "$RAW/env2.mov" & sleep 5; stop
 
 # 2. Web app: each item where it now lives in Devin Cloud.
