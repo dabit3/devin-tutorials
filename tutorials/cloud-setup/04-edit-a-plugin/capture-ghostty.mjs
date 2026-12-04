@@ -25,6 +25,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function ensureGhosttyConfig() {
   const cfgDir = path.join(os.homedir(), ".config", "ghostty");
+  const cfgPath = path.join(cfgDir, "config");
+  const hadExisting = fs.existsSync(cfgPath);
+  const previousContent = hadExisting ? fs.readFileSync(cfgPath) : null;
+
   fs.mkdirSync(cfgDir, { recursive: true });
   const cfg = [
     "theme = GitHub Dark High Contrast",
@@ -37,7 +41,19 @@ function ensureGhosttyConfig() {
     "auto-update = off",
     "",
   ].join("\n");
-  fs.writeFileSync(path.join(cfgDir, "config"), cfg);
+  fs.writeFileSync(cfgPath, cfg);
+
+  return () => {
+    try {
+      if (hadExisting && previousContent !== null) {
+        fs.writeFileSync(cfgPath, previousContent);
+      } else if (!hadExisting && fs.existsSync(cfgPath)) {
+        fs.unlinkSync(cfgPath);
+      }
+    } catch {
+      // best-effort restore
+    }
+  };
 }
 
 const REQUIRED_HOME_PATHS = [
@@ -170,43 +186,44 @@ async function main() {
   for (const f of [READY_FILE, START_FILE, DONE_FILE]) {
     if (fs.existsSync(f)) fs.unlinkSync(f);
   }
-  ensureGhosttyConfig();
-  writeDemoScript();
-
-  try {
-    execFileSync("killall", ["ghostty"], { stdio: "ignore" });
-  } catch {
-    // not running
-  }
-  await sleep(400);
-
-  execFileSync("open", ["-na", "/Applications/Ghostty.app", "--args", "-e", DEMO_SCRIPT]);
-
-  // Wait for shell inside Ghostty to initialize
-  for (let i = 0; i < 60 && !fs.existsSync(READY_FILE); i++) {
-    await sleep(100);
-  }
-  await sleep(600);
-
-  // Move Ghostty to Display 3 (1920x1080 hiDPI virtual display) and fullscreen it
-  execFileSync("osascript", [
-    "-e",
-    `tell application "System Events"
-      tell process "ghostty"
-        set frontmost to true
-        set w to window 1
-        set position of w to {1600, 0}
-        set size of w to {1920, 1080}
-        delay 0.35
-        set value of attribute "AXFullScreen" of w to true
-        delay 0.8
-      end tell
-    end tell`,
-  ]);
-
-  const rec = startRecorder();
+  const restoreGhosttyConfig = ensureGhosttyConfig();
+  let rec = null;
   let stopped = false;
   try {
+    writeDemoScript();
+
+    try {
+      execFileSync("killall", ["ghostty"], { stdio: "ignore" });
+    } catch {
+      // not running
+    }
+    await sleep(400);
+
+    execFileSync("open", ["-na", "/Applications/Ghostty.app", "--args", "-e", DEMO_SCRIPT]);
+
+    // Wait for shell inside Ghostty to initialize
+    for (let i = 0; i < 60 && !fs.existsSync(READY_FILE); i++) {
+      await sleep(100);
+    }
+    await sleep(600);
+
+    // Move Ghostty to Display 3 (1920x1080 hiDPI virtual display) and fullscreen it
+    execFileSync("osascript", [
+      "-e",
+      `tell application "System Events"
+        tell process "ghostty"
+          set frontmost to true
+          set w to window 1
+          set position of w to {1600, 0}
+          set size of w to {1920, 1080}
+          delay 0.35
+          set value of attribute "AXFullScreen" of w to true
+          delay 0.8
+        end tell
+      end tell`,
+    ]);
+
+    rec = startRecorder();
     await rec.ready;
     fs.writeFileSync(START_FILE, "1");
 
@@ -228,7 +245,7 @@ async function main() {
     }
     console.log(`Saved ${RAW_MP4}`);
   } finally {
-    if (!stopped) {
+    if (rec && !stopped) {
       await rec.stop().catch(() => {});
     }
     try {
@@ -236,6 +253,7 @@ async function main() {
     } catch {
       // already exited
     }
+    restoreGhosttyConfig();
   }
 }
 
