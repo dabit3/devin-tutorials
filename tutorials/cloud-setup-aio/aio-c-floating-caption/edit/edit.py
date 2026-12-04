@@ -2,7 +2,8 @@
 """Cut the real takes into one silent 4K60 video with floating captions.
 
 edit.py <spec.json> <out.mp4>
-spec: {"segments": [{"src": "x.mkv", "from": s, "to": s, "speed": 1, "cap": "text"|null, "pos": "bottom"|"top"}]}
+spec: {"segments": [{"src": "x.mkv", "from": s, "to": s, "speed": 1, "cap": "text"|null, "pos": "bottom"|"top", "crop": [x, y, w, h]}]}
+"crop" (optional, source px, 16:9) frames one whole shot tighter; it never changes within a shot.
 Segments with the same consecutive caption share one caption card.
 """
 import json, os, subprocess, sys
@@ -31,6 +32,7 @@ for i, s in enumerate(segs):
     args += ["-ss", f"{s['from']:.3f}", "-t", f"{s['to'] - s['from']:.3f}", "-i", os.path.join(base, s["src"])]
     # cover the macOS screen-recording dot (top-right) with the neighbouring pixels
     fc.append(f"[{i}:v]split[a{i}][b{i}];[b{i}]crop=64:56:3712:0[p{i}];[a{i}][p{i}]overlay=3776:0,"
+              + (f"crop={s['crop'][2]}:{s['crop'][3]}:{s['crop'][0]}:{s['crop'][1]}," if s.get("crop") else "") +
               f"setpts=(PTS-STARTPTS)/{s.get('speed', 1)},fps=60,scale={FW}:{FH}:flags=lanczos,setsar=1,format=yuv420p[s{i}]")
 n = len(segs)
 fc.append("".join(f"[s{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0,pad={W}:{H}:{X0}:{Y0}:color=0x050608[v0]")

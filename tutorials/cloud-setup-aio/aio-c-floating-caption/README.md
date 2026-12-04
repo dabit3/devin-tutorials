@@ -7,12 +7,12 @@ A silent 4K60 demo of moving a local coding-agent setup to Devin Cloud with Clou
 
 ## Design
 
-Real footage only, one fixed full-screen frame per shot (no zoom, pan or crop changes; hard cuts remove waiting). The footage sits inside an even 64/36 px margin with 40 px rounded corners on `#050608`. Captions are floating pills, `#0B0D10` at 90% opacity with generous padding, placed bottom-center (or top-center when the bottom holds the UI being explained). Only the caption text animates: a 0.5 s fade and 28 px rise.
+Real footage only, one fixed frame per shot (no zoom moves, pans or crop changes within a shot; hard cuts remove waiting). The `/cloud-setup` close-up uses Desktop UI zoom 5 plus one fixed crop around the composer. The footage sits inside an even 64/36 px margin with 40 px rounded corners on `#050608`. Captions are floating pills, `#0B0D10` at 90% opacity with generous padding, placed bottom-center (or top-center when the bottom holds the UI being explained). Only the caption text animates: a 0.5 s fade and 28 px rise.
 
 ## Layout
 
 - `demo-project/`: the local project that was scanned (`.env.example` only; the demo used fake values, shown masked).
-- `capture/`: macOS capture tooling. `virtual-display.m` makes a 3840×2160 HiDPI virtual display; `local.sh` (Ghostty, `theme = GitHub Dark High Contrast`), `take.sh` (Devin Desktop over CDP on port 9335), `sent.sh` (5 s hold on the Desktop once every card reads Sent), `web.sh` and `test.sh` (Devin web app in Chrome over CDP on port 29229) record each shot with ffmpeg/AVFoundation and log event times.
+- `capture/`: macOS capture tooling. `virtual-display.m` makes a 3840×2160 HiDPI virtual display; `local.sh` (Ghostty, `theme = GitHub Dark High Contrast`), `type.sh` (close-up of `/cloud-setup` being typed and sent), `take.sh` (Devin Desktop over CDP on port 9335), `sent.sh` (5 s hold on the Desktop once every card reads Sent), `web.sh` and `test.sh` (Devin web app in Chrome over CDP on port 29229) record each shot with ffmpeg/AVFoundation and log event times.
 - `edit/`: `cards.swift` renders the frame and caption pills; `edit.py spec.json out.mp4` cuts the takes, places the footage and animates the captions; `spec.json` is the final cut.
 
 ## Rebuild

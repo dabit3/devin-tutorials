@@ -3,7 +3,7 @@ import { connect, sleep } from './drv.mjs';
 import fs from 'node:fs';
 const [cmd, arg, label] = process.argv.slice(2);
 const c = await connect();
-const log = l => fs.appendFileSync('events.log', `${Date.now()} ${l}\n`);
+const log = l => fs.appendFileSync(process.env.EVENTS || 'events.log', `${Date.now()} ${l}\n`);
 const mouse = async (x, y, click) => {
   await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
   if (!click) return;
