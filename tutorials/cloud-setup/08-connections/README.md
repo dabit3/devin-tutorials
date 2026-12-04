@@ -34,7 +34,7 @@ clang -framework Foundation -framework CoreGraphics mouse.m -o mouse
 # Chrome: signed in to app.devin.ai, dark theme, page zoom 175%, full screen on the virtual display:
 #   open -na "Google Chrome" --args --app=https://app.devin.ai --remote-debugging-port=29229
 ffmpeg -f avfoundation -list_devices true -i ''   # find the virtual display index
-SCREEN=1 WEB_PORT=29229 WEB_PID=<chrome pid> MCP_QUERY=asana PLUGIN=mcp-server-dev node record.mjs   # writes raw.mov and raw.json (marks)
+SCREEN=1 WEB_PORT=29229 WEB_PID=<chrome pid> REPO=orbit-demo MCP_QUERY=asana PLUGIN=mcp-server-dev node record.mjs   # writes raw.mov and raw.json (marks)
 python3 edit.py raw.mov connections.mp4 [web.mov]   # optional web-only retake
 ```
 

@@ -75,7 +75,7 @@ const W = await webPage(process.env.WEB_PORT || 29229);
 const ORG = 'https://app.devin.ai/org/' + (process.env.ORG || 'thequantexplorer') + '/customize';
 const PLUGIN = process.env.PLUGIN || 'mcp-server-dev';
 const ready = async (url, test, ms = 30000) => { await W.nav(url); return waitFor(async () => (await W.ev('document.readyState')) === 'complete' && W.ev(test), ms); };
-const runHref = await ready(ORG + '?tab=cloud-setup', `[...document.querySelectorAll('a[href*="run="]')].find(a => a.innerText.split('\\n')[0].trim() === 'Sent' && a.innerText.includes('orbit-demo'))?.href`);
+const runHref = await ready(ORG + '?tab=cloud-setup', `[...document.querySelectorAll('a[href*="run="]')].find(a => a.innerText.split('\\n')[0].trim() === 'Sent' && a.innerText.includes('${process.env.REPO || 'orbit-demo'}'))?.href`);
 await ready(runHref, `document.body.innerText.includes('${PLUGIN}') && !/Adding|Pending/.test(document.body.innerText)`);
 const clean = () => W.ev(`document.querySelectorAll('[data-sonner-toast] [data-close-button], [data-sonner-toast] button[aria-label="Close toast"]').forEach(b => b.click()); document.activeElement?.blur(); !document.querySelector('[data-sonner-toast]')`);
 const hold = async ms => { const t = Date.now(); while (Date.now() - t < ms) { if (await W.ev(`!!document.querySelector('[data-sonner-toast]')`)) mark('toast'); await sleep(200); } };
