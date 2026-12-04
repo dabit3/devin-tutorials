@@ -1,0 +1,12 @@
+const [port, ...rest] = process.argv.slice(2);
+const base = 'http://127.0.0.1:' + port;
+const v = await (await fetch(base + '/json/version')).json();
+const tabs = await (await fetch(base + '/json')).json();
+const t = tabs.find(x => x.type === 'page' && !x.url.startsWith('devtools'));
+const ws = new WebSocket(v.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+let n = 0; const send = (method, params = {}) => new Promise(r => { const id = ++n; const h = e => { const m = JSON.parse(e.data); if (m.id === id) { ws.removeEventListener('message', h); r(m.result ?? m.error); } }; ws.addEventListener('message', h); ws.send(JSON.stringify({ id, method, params })); });
+const { windowId } = await send('Browser.getWindowForTarget', { targetId: t.id });
+const b = JSON.parse(rest[0]);
+console.log(JSON.stringify(await send('Browser.setWindowBounds', { windowId, bounds: b })));
+console.log(JSON.stringify(await send('Browser.getWindowBounds', { windowId })));
+ws.close();

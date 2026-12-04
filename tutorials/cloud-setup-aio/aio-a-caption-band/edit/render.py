@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Cuts the raw captures into the caption-band edit and renders the final MP4.
+
+Usage: render.py <raw_dir> <layers_dir> <out.mp4> [--still t out.png]
+Every shot is a fixed full-frame capture: only trims, speed-ups and hard cuts.
+"""
+import json, subprocess, sys, os
+
+RAW, LAYERS, OUT = sys.argv[1:4]
+STILL = sys.argv[sys.argv.index("--still") + 1:sys.argv.index("--still") + 3] if "--still" in sys.argv else None
+FX, FY, FW, FH = 280, 60, 3280, 1845
+CAP_Y, PROG_Y = 1902, 2078
+FADE_IN, FADE_OUT, SLIDE = 0.45, 0.3, 18
+
+CAPTIONS = [
+    "Your local setup: a repo with skills, rules and MCPs",
+    "Plus its secrets, with values hidden",
+    "One command scans it all",
+    "Send your skills, rules and MCPs to the cloud",
+    "Send your secrets",
+    "Send how your repo gets set up",
+    "It's all in Devin Cloud",
+    "The same skills, MCPs and rules",
+    "The same secrets, still hidden",
+    "Your repo is set up for every new session",
+    "Devin checks it all works in the cloud",
+]
+# Background colour behind the recording dot in each source (Ghostty theme / Desktop / Chrome).
+DOT_FILL = {"ghostty": "0x0b0d11", "desktop": "0x1a1a1a", "cloud": "0x131313"}
+# (source, start, end, speed, caption index, progress beat)
+SEGMENTS = json.load(open(os.path.join(os.path.dirname(__file__), "segments.json")))
+
+subprocess.run([os.path.join(os.path.dirname(__file__), "gen"), LAYERS, *CAPTIONS], check=True)
+
+sources = sorted({s[0] for s in SEGMENTS})
+inputs, idx = [], {}
+for name in sources:
+    idx[name] = len(inputs) // 2
+    inputs += ["-i", os.path.join(RAW, name + ".mp4")]
+n = len(sources)
+for f in ["bg.png", "mask.png", "border.png"]:
+    inputs += ["-loop", "1", "-framerate", "60", "-i", os.path.join(LAYERS, f)]
+BG, MASK, BORDER = n, n + 1, n + 2
+
+fc, labels, t, cues, beats = [], [], 0.0, [], []
+for k, (src, a, b, speed, cap, beat) in enumerate(SEGMENTS):
+    # The capture display shows macOS's recording dot in its top-right corner; paint it out.
+    fc.append(f"[{idx[src]}:v]trim={a}:{b},setpts=(PTS-STARTPTS)/{speed},fps=60,"
+              f"drawbox=x=3796:y=0:w=44:h=36:color={DOT_FILL.get(src, DOT_FILL['cloud'])}:t=fill,"
+              f"scale={FW}:{FH}:flags=lanczos,format=rgba,setsar=1[s{k}]")
+    labels.append(f"[s{k}]")
+    dur = (b - a) / speed
+    if not cues or cues[-1][0] != cap:
+        cues.append([cap, t, t + dur])
+    else:
+        cues[-1][2] = t + dur
+    if not beats or beats[-1][0] != beat:
+        beats.append([beat, t, t + dur])
+    else:
+        beats[-1][2] = t + dur
+    t += dur
+TOTAL = t
+fc.append(f"{''.join(labels)}concat=n={len(labels)}:v=1:a=0[foot]")
+fc.append(f"[{MASK}:v]format=gray,trim=duration={TOTAL}[m]")
+fc.append("[foot][m]alphamerge[fm]")
+fc.append(f"[{BG}:v]trim=duration={TOTAL},format=rgba[bg]")
+fc.append(f"[bg][fm]overlay={FX}:{FY}:shortest=1[v0]")
+fc.append(f"[v0][{BORDER}:v]overlay=0:0:shortest=1[v1]")
+
+cur, extra = "v1", n + 3
+layer_inputs = []
+def add_layer(png, start, end, y, slide):
+    global cur, extra
+    d = end - start
+    layer_inputs.extend(["-loop", "1", "-framerate", "60", "-t", f"{d:.3f}", "-i", os.path.join(LAYERS, png)])
+    i = extra; extra += 1
+    fin = FADE_IN if start > 0.01 or True else 0
+    fc.append(f"[{i}:v]format=rgba,fade=t=in:st=0:d={fin}:alpha=1,"
+              f"fade=t=out:st={max(0, d - FADE_OUT):.3f}:d={FADE_OUT}:alpha=1,setpts=PTS-STARTPTS+{start:.3f}/TB[l{i}]")
+    ye = f"{y}+{slide}*pow(max(0\\,1-(t-{start:.3f})/{FADE_IN})\\,2)" if slide else str(y)
+    fc.append(f"[{cur}][l{i}]overlay=x=0:y='{ye}':eof_action=pass:eval=frame[o{i}]")
+    cur = f"o{i}"
+
+for cap, a, b in cues:
+    add_layer(f"cap{cap:02d}.png", a + 0.05, b if b < TOTAL - 0.01 else TOTAL + FADE_OUT + 0.1, CAP_Y, SLIDE)
+for beat, a, b in beats:
+    add_layer(f"prog{beat}.png", a, b if b < TOTAL - 0.01 else TOTAL + FADE_OUT + 0.1, PROG_Y, 0)
+fc.append(f"[{cur}]format=yuv420p[out]")
+
+print(f"total {TOTAL:.2f}s")
+for cap, a, b in cues:
+    print(f"  {a:6.2f}-{b:6.2f}  {CAPTIONS[cap]}")
+graph = ";\n".join(fc)
+open(OUT + ".filter.txt", "w").write(graph)
+common = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-stats", "-y", *inputs, *layer_inputs,
+          "-/filter_complex", OUT + ".filter.txt", "-map", "[out]", "-an"]
+if STILL:
+    subprocess.run([*common, "-ss", STILL[0], "-frames:v", "1", STILL[1]], check=True)
+else:
+    subprocess.run([*common, "-t", f"{TOTAL:.3f}", "-r", "60", "-c:v", "libx264", "-preset", "medium", "-crf", "16",
+                    "-profile:v", "high", "-level", "5.2", "-pix_fmt", "yuv420p", "-movflags", "+faststart", OUT], check=True)
