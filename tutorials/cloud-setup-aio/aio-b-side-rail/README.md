@@ -27,7 +27,7 @@ swiftc -O capture/mouse.swift -o capture/mouse
 clang -framework Foundation -framework CoreGraphics capture/vdisplay.m -o capture/vd   # then run ./capture/vd
 python3 -m pip install pillow                                                          # ffmpeg with libx264 is also needed
 python3 edit/build.py edit/edit.json aio-b-side-rail.mp4
-python3 edit/build.py edit/edit.json - --still 40 still.png                         # one full frame
+python3 edit/build.py edit/edit.json - --still 24 still.png                         # one full frame
 ```
 
 Recorders capture AVFoundation device `SCREEN` (default `1`, the virtual display on the capture Mac; check with `ffmpeg -f avfoundation -list_devices true -i ""`). Raw takes live in `~/aio/takes` (not committed). Every name in the demo uses the `aio-b-` prefix. The secret values are fake and never shown.
