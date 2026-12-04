@@ -128,13 +128,14 @@ const primarySecret =
   (availableSecrets.includes('CS05_STRIPE_API_KEY') ? 'CS05_STRIPE_API_KEY' : availableSecrets[0]);
 const secondarySecret =
   process.env.SECRET_2 ||
-  (availableSecrets.includes('CS05_WEBHOOK_SIGNING_SECRET')
+  (availableSecrets.includes('CS05_WEBHOOK_SIGNING_SECRET') &&
+  primarySecret !== 'CS05_WEBHOOK_SIGNING_SECRET'
     ? 'CS05_WEBHOOK_SIGNING_SECRET'
     : availableSecrets.find(name => name !== primarySecret));
-if (!primarySecret || !secondarySecret) {
+if (!primarySecret || !secondarySecret || primarySecret === secondarySecret) {
   throw new Error(
-    `Expected at least 2 secrets in the Secrets panel (found: ${JSON.stringify(availableSecrets)}). ` +
-      'Create fake .env / .env.local entries or set SECRET_1 and SECRET_2.'
+    `Expected 2 distinct secrets in the Secrets panel (found: ${JSON.stringify(availableSecrets)}). ` +
+      'Create fake .env / .env.local entries or set distinct SECRET_1 and SECRET_2.'
   );
 }
 console.log('Using secrets:', { primarySecret, secondarySecret });
