@@ -7,24 +7,25 @@ set -euo pipefail
 cd "$(dirname "$0")"
 SCREEN=${SCREEN:-1}
 PROJ=${PROJ:-$HOME/repos/cs01-ledger-lite}
-T="tmux -L cs01 -f $PWD/tmux.conf"
+TMUX_BIN=$(command -v tmux)
+T() { "$TMUX_BIN" -L cs01 -f "$PWD/tmux.conf" "$@"; }
 export CS01_RC=$PWD/bashrc
-$T kill-server 2>/dev/null || true
-$T new-session -d -s cs01 -x 160 -y 40 -c "$PROJ"
-$T split-window -h -t cs01 -c "$HOME"
+T kill-server 2>/dev/null || true
+T new-session -d -s cs01 -x 160 -y 40 -c "$PROJ"
+T split-window -h -t cs01 -c "$HOME"
 open -na Ghostty.app --args --config-default-files=false --config-file="$PWD/ghostty.conf" \
-  --command="/opt/homebrew/bin/tmux -L cs01 attach -t cs01"
-sleep 4; MW=${MW:-./move-window}   # built from move-window.m
-"$MW" "$(pgrep -nf "config-file=$PWD/ghostty.conf")" 1700 200; sleep 1
+  --command="$TMUX_BIN -L cs01 attach -t cs01"
+sleep 4; MW=${MW:-./move-window}   # built from move-window.m; finds the 1920x1080 capture display
+"$MW" "$(pgrep -nf "config-file=$PWD/ghostty.conf")"; sleep 1
 osascript -e 'tell application "Ghostty"' -e 'activate' \
   -e 'perform action "toggle_fullscreen" on focused terminal of selected tab of front window' -e 'end tell'; sleep 3
-for p in 0 1; do $T send-keys -t cs01.$p clear Enter; done; sleep 1
+for p in 0 1; do T send-keys -t cs01.$p clear Enter; done; sleep 1
 [ "${1:-}" = setup ] && exit 0
 ffmpeg -loglevel error -y -f avfoundation -capture_cursor 0 -framerate 60 -pixel_format nv12 -i "$SCREEN:none" \
   -c:v h264_videotoolbox -b:v 45M -g 60 local.mkv & FF=$!
 trap 'kill -INT $FF 2>/dev/null; wait $FF || true' EXIT
 sleep 1.5
-k() { $T send-keys -t "cs01.$1" -l "$2"; sleep 0.25; $T send-keys -t "cs01.$1" Enter; sleep 0.6; }
+k() { T send-keys -t "cs01.$1" -l "$2"; sleep 0.25; T send-keys -t "cs01.$1" Enter; sleep 0.6; }
 k 0 'git remote get-url origin | cut -d/ -f6-'
 k 1 'tree -a .claude .codex -I security'
 k 0 "tree -a -I '.git|node_modules'"
