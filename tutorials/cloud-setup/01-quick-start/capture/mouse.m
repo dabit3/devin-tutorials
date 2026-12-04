@@ -13,12 +13,12 @@ static void post(CGEventType t, CGPoint p) {
 }
 int main(int argc, char **argv) {
   if (argc < 3) { fprintf(stderr, "usage: mouse <x> <y> [ms] [click]\n"); return 2; }
-  CGDirectDisplayID ids[8]; uint32_t n = 0; CGGetActiveDisplayList(8, ids, &n); CGPoint o = {-1, -1};
+  CGDirectDisplayID ids[8]; uint32_t n = 0; CGGetActiveDisplayList(8, ids, &n); CGPoint o = {0, 0}; int found = 0;
   for (uint32_t i = 0; i < n; i++) {
     CGRect b = CGDisplayBounds(ids[i]);
-    if (b.size.width == 1920 && b.size.height == 1080) o = b.origin;
+    if (b.size.width == 1920 && b.size.height == 1080) { o = b.origin; found = 1; }
   }
-  if (o.x < 0) { fprintf(stderr, "capture display not found\n"); return 1; }
+  if (!found) { fprintf(stderr, "capture display not found\n"); return 1; }
   CGPoint to = {o.x + atof(argv[1]), o.y + atof(argv[2])};
   CGEventRef c = CGEventCreate(NULL); CGPoint from = CGEventGetLocation(c); CFRelease(c);
   int ms = argc > 3 ? atoi(argv[3]) : 600, steps = ms / 8;
