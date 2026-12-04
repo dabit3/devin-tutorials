@@ -1,6 +1,6 @@
 // One real take: record the 4K display while driving /cloud-setup memory in Devin Desktop over CDP.
 // Writes raw.mp4 and events.json (seconds from recording start) for edit.py.
-import { spawn } from 'child_process';
+import { spawn, execFileSync } from 'child_process';
 import fs from 'fs';
 const SCREEN = process.env.SCREEN ?? '1';
 const PICK1 = process.env.PICK1 ?? 'cs06-seed-data.md', PICK2 = process.env.PICK2 ?? 'Logs go to'; // the fresh rows to send
@@ -14,6 +14,7 @@ const key = async () => { await send('Input.dispatchKeyEvent', { type: 'rawKeyDo
 const rowBox = label => ev(`(()=>{const c=[...document.querySelectorAll('[role=checkbox]')].find(e=>(e.getAttribute('aria-label')||'').includes(${JSON.stringify(label)}));if(!c)return null;const b=c.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]})()`);
 const textBox = text => ev(`(()=>{const e=[...document.querySelectorAll('button,[role=button]')].find(e=>e.textContent.trim()===${JSON.stringify(text)}&&e.getBoundingClientRect().width);if(!e)return null;const b=e.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2,b.x,b.y,b.width,b.height]})()`);
 
+execFileSync('open', ['-a', 'Devin']); await sleep(1500); // the web-shot kiosk may be in front on the capture display
 await ev(`document.activeElement&&document.activeElement.blur()`);
 await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1100, y: 120, button: 'none' }); // park the page pointer on empty canvas
 const ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'avfoundation', '-capture_cursor', '0', '-framerate', '60', '-pixel_format', 'nv12', '-i', `${SCREEN}:none`, '-c:v', 'h264_videotoolbox', '-b:v', '80M', '-color_range', 'tv', 'raw.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] });
