@@ -1,5 +1,5 @@
 // One real take of /cloud-setup -> Bundled plugins -> leave Gemini CLI out -> Send to Devin Cloud.
-// Records the 4K virtual display with ffmpeg and logs event times to raw/events.json.
+// Records the 4K virtual display with ffmpeg and logs event times to raw/take.events.json (edit.py cuts on them).
 import { spawn, execFileSync } from 'child_process'; import fs from 'fs'; import path from 'path';
 import puppeteer from 'puppeteer-core';
 const OX = 1600, OY = 0, K = 1.44, DEV = +(process.env.DEV || 1), OUT = process.env.OUT || 'raw/take.mp4';
@@ -26,6 +26,7 @@ log('type');
 for (const ch of '/cloud-setup') { await p.keyboard.sendCharacter(ch); await sleep(55); }
 await sleep(450); log('enter'); await p.keyboard.press('Enter');
 await sleep(500); if (/cloud-setup/.test(await find(() => [...document.querySelectorAll('[contenteditable=true],textarea')].map(e => e.innerText || e.value).join('')))) { log('enter2'); await p.keyboard.press('Enter'); }
+await sleep(500); mouse('move', 800, 600, 0.05); await sleep(300); log('sent');
 if (!await until(240000, async () => /needs your review|Click a card/.test(await text()))) throw new Error('no cards'); log('cards'); await sleep(1400);
 const card = await find(() => { const es = [...document.querySelectorAll('*')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim() === 'Bundled plugins') && e.getBoundingClientRect().width); es.sort((a, c) => a.getBoundingClientRect().x - c.getBoundingClientRect().x); const r = es[0].getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 + 6 }; });
 await click(card, 'card', 0.9);
