@@ -14,7 +14,7 @@ for new takes. Captions need Pillow (pip3 install pillow).
 usage: python3 edit.py capture/take.mkv capture/take_b.mkv capture/web.mkv capture/test.mkv \
          capture/report.mkv out.mp4
 """
-import os, subprocess, sys, tempfile
+import os, shutil, subprocess, sys, tempfile
 from PIL import Image, ImageDraw, ImageFont
 
 DESK, DESK_B, WEB, TEST, REPORT, OUT = sys.argv[1:7]
@@ -66,4 +66,5 @@ vf = f"fps={FPS},fade=out:st={TOTAL - 0.45:.3f}:d=0.45,format=yuv420p"
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-an", "-sn",
                 "-vf", vf, "-r", str(FPS), "-c:v", "libx264", "-preset", "slow", "-crf", "15",
                 "-profile:v", "high", "-movflags", "+faststart", "-t", f"{TOTAL:.3f}", OUT], check=True)
+shutil.rmtree(tmp)
 print(f"{OUT}: {TOTAL:.2f}s")
