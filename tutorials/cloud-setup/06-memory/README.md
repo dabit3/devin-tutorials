@@ -1,9 +1,11 @@
 # 06 · Memory
 
-A 5.5 s silent clip of the real Memory card from `/cloud-setup` in Devin Desktop: every memory file
-and every `MEMORY.md` note is its own row, all start unselected, two are picked and sent to Devin Cloud.
-One fixed full-frame shot: no zoom, crop or pan.
+A 16.6 s silent clip of the real Memory card from `/cloud-setup` in Devin Desktop, then the same notes in the
+Devin Cloud web app. In Desktop, every memory file and every `MEMORY.md` note is its own row, all start unselected,
+one file and one note are picked and sent. Hard cut to app.devin.ai: the Cloud Setup run lists both items as
+**Created**, then the file and the note open in **Customize → Memory** with their content.
 
+Fixed full-frame shots joined by hard cuts: no zoom, crop or pan.
 3840×2160, 60 fps, H.264, no audio. Raw footage and the render are not in the repo.
 
 ## Setup (macOS VM)
@@ -15,17 +17,28 @@ One fixed full-frame shot: no zoom, crop or pan.
 - `vdisplay.m`: a 1920×1080 @2x virtual display (3840×2160 px). Keep it running.
   `mainswap.swift` makes the physical display main again, so macOS banners land there and not in the capture.
   Put the Desktop window full screen on the virtual display and open Home with `Local` + the project folder.
+- A second Chrome for the web shot, kiosk (no browser chrome) and dark, signed in to app.devin.ai, page zoom 150%
+  (Cmd+= twice) so its text matches the Desktop shot. Move it onto the virtual display before kiosk takes over:
 
 ```
 clang -fobjc-arc -framework AppKit -framework CoreGraphics vdisplay.m -o vdisplay && ./vdisplay &
 swiftc mainswap.swift -o mainswap && ./mainswap
+open -na "Google Chrome" --args --user-data-dir=$PWD/chrome-web --remote-debugging-port=9336 --force-dark-mode \
+  --no-first-run --no-default-browser-check --kiosk --window-position=1700,50 https://app.devin.ai
 ```
 
 ## Capture
 
-`node take.mjs` (Node 22) records the 4K display with ffmpeg/avfoundation (`SCREEN=1` is its index) and
-drives the real UI over CDP: types `/cloud-setup memory`, waits for the Memory panel, checks one file and one note,
-clicks **Send to Devin Cloud**, and waits for the **Sent** run card. It writes `raw.mp4` and `events.json`.
+1. `node take.mjs` (Node 22) records the 4K display with ffmpeg/avfoundation (`SCREEN=1` is its index) and
+   drives the real Desktop UI over CDP: types `/cloud-setup memory`, waits for the Memory panel, checks `PICK1` (a file)
+   and `PICK2` (a note), clicks **Send to Devin Cloud**, and waits for the **Sent** run card. Writes `raw.mp4` and `events.json`.
+2. Take the newest run from Customize → Cloud Setup, then
+   `CHROME_PID=<kiosk pid> node web-take.mjs <run-url> memory-cs06-seed-data "Logs go to"`.
+   It loads the run in the kiosk, brings it to the front and records: the run with both items **Created**, a click on the
+   file (opens it in Customize → Memory), then a click on the note in the memory tree. Writes `web.mp4` and `web-events.json`.
+
+Memory that is already in Devin Cloud is not sent again (the card says **Nothing sent**), so every retake needs
+rows that were not sent yet. Keep memory file names short: a long one wraps on the run page at 150%.
 
 ## Edit
 
@@ -35,7 +48,7 @@ python3 -m venv .venv && .venv/bin/pip install numpy opencv-python-headless
 .venv/bin/python edit.py cs06-memory.mp4
 ```
 
-`edit.py` only retimes the untouched full frame: it starts once the `/cloud-setup` message is on screen
-and runs the send wait 3×. Memory that is already in Devin Cloud is not sent again (the card says
-**Nothing sent**), so a retake needs rows that were not sent yet. The one overlay is a soft ring at each real click, drawn while the clicked control is on screen.
-It ends with a short fade to black. No cursor, captions, titles or sound.
+`edit.py` only retimes the untouched full frames: the Desktop shot starts once the `/cloud-setup` message is on screen
+and runs the send wait 3×; each web shot is a hard cut that skips the page load. The one overlay is a soft ring at
+each real click, drawn while the clicked control is on screen. It ends with a short fade to black.
+No cursor, captions, titles or sound.

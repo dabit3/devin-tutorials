@@ -3,6 +3,7 @@
 import { spawn } from 'child_process';
 import fs from 'fs';
 const SCREEN = process.env.SCREEN ?? '1';
+const PICK1 = process.env.PICK1 ?? 'cs06-seed-data.md', PICK2 = process.env.PICK2 ?? 'Logs go to'; // the fresh rows to send
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const t = (await (await fetch('http://127.0.0.1:9335/json')).json()).find(x => x.type === 'page');
 const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
@@ -32,10 +33,10 @@ await until(async () => {
   if (!retried && Date.now() - tEnter > 700 && await ev(`!!document.querySelector('[aria-label=Prompt]')&&document.querySelector('[aria-label=Prompt]').textContent.includes('cloud-setup')`)) { retried = true; await key(); mark('enter2'); }
   return ev(`!document.body.innerText.includes('Your Bots')`);
 }, 15000, 'the session view'); mark('view');
-await until(() => rowBox('Release branches'), 120000, 'the Memory panel');
+await until(() => rowBox(PICK2), 120000, 'the Memory panel');
 mark('panel', { box: await ev(`(()=>{const c=[...document.querySelectorAll('[role=checkbox]')].map(e=>e.getBoundingClientRect());return [c[0].x,c[0].y]})()`) });
 await sleep(1600);
-for (const [k, label] of [['pick1', 'cs06-deploy-notes.md'], ['pick2', 'Release branches']]) { const b = await rowBox(label); if (!b) fail(`no Memory row for ${label}`); mark(k, { at: b }); await click(...b); await sleep(650); }
+for (const [k, label] of [['pick1', PICK1], ['pick2', PICK2]]) { const b = await rowBox(label); if (!b) fail(`no Memory row for ${label}`); mark(k, { at: b }); await click(...b); await sleep(650); }
 await sleep(300);
 if (ffExit !== null) fail('ffmpeg exited before Send');
 const s = await textBox('Send to Devin Cloud'); if (!s) fail('no Send to Devin Cloud button'); mark('send', { at: s }); await click(s[0], s[1]);
