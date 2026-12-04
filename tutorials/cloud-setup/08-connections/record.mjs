@@ -84,8 +84,9 @@ execFileSync('osascript', ['-e', `tell application "System Events" to set frontm
 await sleep(2000); await clean(); mark('web-run'); await hold(4000);
 await ready(ORG + '?tab=mcps', `!!document.querySelector('[aria-label="Search MCPs"]') && document.body.innerText.includes('Installed for you') && !document.querySelector('main .animate-pulse')`);
 await sleep(700); await clean(); mark('web-mcps');
-await W.ev(`document.querySelector('[aria-label="Search MCPs"]').click()`); await sleep(500);
+await W.ev(`document.querySelector('[aria-label="Search MCPs"]').focus()`); await sleep(500);
 for (const ch of process.env.MCP_QUERY || 'miro') { await W.send('Input.insertText', { text: ch }); await sleep(90); }
+if (!(await W.ev(`document.querySelector('[aria-label="Search MCPs"]').value`))) { console.log('search text missed the input'); ff.stdin.write('q'); await ffDone; process.exit(1); }
 mark('web-typed'); await hold(3200);
 const mcpRow = await W.ev('document.body.innerText.slice(0, 600)');
 await ready(ORG + '?tab=plugins&details=https://github.com/anthropics/claude-plugins-official%23plugins/' + PLUGIN, `[...document.querySelectorAll('[role=dialog]')].some(d => d.innerText.includes('${PLUGIN}') && d.innerText.includes('Uninstall') && !d.innerText.includes('Installing'))`, 240000);
