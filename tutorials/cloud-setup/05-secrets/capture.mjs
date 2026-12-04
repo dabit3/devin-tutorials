@@ -157,25 +157,37 @@ console.log('Starting ffmpeg capture ->', RAW_MP4);
 const ff = spawn('ffmpeg', ffArgs, { stdio: ['pipe', 'pipe', 'pipe'] });
 let ffStarted = false;
 let t0 = 0;
+let ffStderr = '';
 
 await new Promise((resolve, reject) => {
+  const timer = setTimeout(() => {
+    if (!ffStarted) {
+      ff.kill('SIGKILL');
+      reject(new Error(`ffmpeg did not start recording within 5s (AVF_INDEX=${AVF_INDEX}): ${ffStderr.slice(-400)}`));
+    }
+  }, 5000);
+
   const onData = chunk => {
     const s = chunk.toString();
+    ffStderr = (ffStderr + s).slice(-2000);
     if (!ffStarted && s.includes('frame=')) {
       ffStarted = true;
       t0 = performance.now();
+      clearTimeout(timer);
       resolve();
     }
   };
   ff.stderr.on('data', onData);
-  ff.on('error', reject);
-  setTimeout(() => {
+  ff.once('error', err => {
+    clearTimeout(timer);
+    reject(err);
+  });
+  ff.once('exit', (code, signal) => {
     if (!ffStarted) {
-      ffStarted = true;
-      t0 = performance.now();
-      resolve();
+      clearTimeout(timer);
+      reject(new Error(`ffmpeg exited before recording started (code=${code}, signal=${signal}): ${ffStderr.slice(-400)}`));
     }
-  }, 2500);
+  });
 });
 
 const nowSec = () => +( (performance.now() - t0) / 1000 ).toFixed(4);
