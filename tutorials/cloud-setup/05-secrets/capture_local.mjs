@@ -52,6 +52,7 @@ const runId = crypto.randomUUID();
 const LOCAL_RAW_MP4 = path.join(OUT_DIR, 'local_raw.mp4');
 const TMP_LOCAL_RAW_MP4 = path.join(OUT_DIR, `local_raw.${runId}.tmp.mp4`);
 const TMP_SCRIPT = path.join(OUT_DIR, `local_demo.${runId}.sh`);
+const TMP_GHOSTTY_CONFIG = path.join(OUT_DIR, `ghostty.${runId}.conf`);
 const TRIGGER_FILE = path.join(OUT_DIR, `local_start.${runId}.flag`);
 
 let activeFfmpeg = null;
@@ -101,11 +102,9 @@ fs.writeFileSync(TMP_SCRIPT, demoScript, { mode: 0o700 });
 createdTempFiles.add(TMP_SCRIPT);
 createdTempFiles.add(TRIGGER_FILE);
 
-// Ensure Ghostty config uses GitHub Dark High Contrast, large readable font, no ligatures, fullscreen
-const ghosttyConfigDir = path.join(os.homedir(), '.config', 'ghostty');
-fs.mkdirSync(ghosttyConfigDir, { recursive: true });
+// Write an isolated Ghostty config so the user's ~/.config/ghostty/config is never modified
 fs.writeFileSync(
-  path.join(ghosttyConfigDir, 'config'),
+  TMP_GHOSTTY_CONFIG,
   [
     'theme = GitHub Dark High Contrast',
     'font-size = 28',
@@ -119,15 +118,24 @@ fs.writeFileSync(
     'cursor-style-blink = false',
     'auto-update = off',
     '',
-  ].join('\n')
+  ].join('\n'),
+  { mode: 0o600 }
 );
+createdTempFiles.add(TMP_GHOSTTY_CONFIG);
 
 try {
   execFileSync('killall', ['ghostty'], { stdio: 'ignore' });
 } catch {}
 await sleep(300);
 
-execFileSync('open', ['-na', 'Ghostty.app', '--args', `--command=${TMP_SCRIPT}`]);
+execFileSync('open', [
+  '-na',
+  'Ghostty.app',
+  '--args',
+  '--config-default-files=false',
+  `--config-file=${TMP_GHOSTTY_CONFIG}`,
+  `--command=${TMP_SCRIPT}`,
+]);
 await sleep(1600);
 
 // Move Ghostty to the 3840x2160 HiDPI virtual display and enter fullscreen
