@@ -1,0 +1,54 @@
+// Records the Connections flow of /cloud-setup in Devin Desktop at native 3840x2160/60.
+// Prereqs: vdisplay running (1920x1080@2x at global x=1600), Devin fullscreen on it,
+// started with --remote-debugging-port=9335, window.zoomLevel 2, project folder chosen.
+import { connect } from './cdp.mjs';
+import { spawn, execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+const OUT = process.env.OUT || 'raw.mov';
+const VX = 1600, Z = 1.44;                       // display origin, CSS->point scale
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const c = await connect();
+const pt = p => [VX + p.x * Z, p.y * Z];
+const mouse = (...a) => execFileSync('./mouse', a.map(String));
+const moveTo = async (p, ms = 650) => mouse('move', ...pt(p), ms);
+const clickAt = async (p, ms = 650) => { await moveTo(p, ms); await sleep(160); mouse('click', ...pt(p)); };
+const log = []; let T0 = 0; const mark = n => { log.push({ n, t: (Date.now() - T0) / 1000 }); console.log(n, log.at(-1).t); };
+const waitFor = async (fn, ms = 180000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = await fn(); if (v) return v; await sleep(250); } console.log('timeout'); globalThis.ff?.stdin.write('q'); await sleep(3000); process.exit(1); };
+const tidy = () => c.ev(() => { for (const e of document.querySelectorAll('[aria-label^="Clear Notification"],.notification-toast .codicon-notifications-clear,[aria-label="Dismiss notification"]')) e.click(); getSelection().removeAllRanges(); document.activeElement?.blur(); });
+
+// --- prep: fresh local session, sidebar hidden
+for (let i = 0; i < 3 && !(await c.text()).includes('Your Bots'); i++) { await c.ev(() => document.querySelector('[aria-label="Close tab"]')?.click()); await sleep(1500); }
+if (await c.find('New session')) { const t = await c.find('Collapse sidebar'); if (t) { await c.click(t.x, t.y); await sleep(900); } }
+const loc = await c.find('Local'); await c.click(loc.x, loc.y); await sleep(700);
+await tidy(); await sleep(300);
+const box = await c.ev(() => { const e = document.querySelector('[contenteditable=true], textarea'); const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
+await clickAt({ x: box.x + 200, y: box.y }, 300); await sleep(300); mouse('move', ...pt({ x: box.x + 120, y: box.y + 150 }), 300); await sleep(400);
+await c.ev(() => document.querySelector('[contenteditable=true], textarea').focus());
+
+// --- record
+const ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'avfoundation', '-capture_cursor', '1', '-framerate', '60', '-pixel_format', 'nv12', '-i', '1:none',
+  '-c:v', 'h264_videotoolbox', '-b:v', '40M', '-pix_fmt', 'yuv420p', OUT], { stdio: ['pipe', 'inherit', 'inherit'] }); globalThis.ff = ff;
+T0 = Date.now(); await sleep(1500); mark('start');
+for (const ch of '/cloud-setup') { await c.send('Input.insertText', { text: ch }); await sleep(55); }
+mark('typed'); await sleep(450);
+await c.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+await clickAt(await c.find('Send'), 600); mark('sent');
+const card = await waitFor(async () => /Click a card to continue[\s\S]*Connections\n/.test(await c.text()) && c.ev(() => {
+  const e = [...document.querySelectorAll('*')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim() === 'Connections') && e.getBoundingClientRect().x < 900 && e.getBoundingClientRect().width).pop();
+  const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 + 4 }; }));
+mark('cards'); await sleep(1200); await tidy();
+await clickAt(card, 800); mark('card-click');
+const cb = await waitFor(() => c.find('commit-commands@claude-plugins-official', '[role=checkbox]'), 20000);
+await sleep(1100); mark('panel');
+await clickAt(cb, 750); mark('uncheck'); await sleep(700);
+const inst = await c.find('Install', 'button, button *');
+await clickAt(inst, 800); mark('install');
+await waitFor(async () => !/Installing…/.test(await c.text()) && (await c.find('Done', 'button, button *')), 240000);
+mark('added'); await sleep(1500);
+const si = await c.find('Sign in', 'button, button *, a');
+if (si) { await moveTo(si, 900); mark('hover-signin'); }
+await sleep(2500); mark('end');
+ff.stdin.write('q'); await new Promise(r => ff.on('close', r));
+fs.writeFileSync(OUT.replace(/\.\w+$/, '.json'), JSON.stringify({ log, panelText: (await c.text()).slice(-1500) }, null, 1));
+process.exit(0);
