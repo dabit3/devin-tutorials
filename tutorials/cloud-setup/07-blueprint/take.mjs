@@ -1,8 +1,8 @@
-// Records one real /cloud-setup -> Blueprint -> Send take. node take.mjs takes/take4.mp4
+// Records one real /cloud-setup -> Blueprint -> Send take. node take.mjs takes/take4.mp4 ['/cloud-setup blueprint' for a repo that has one]
 import { spawn, execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
-const out = process.argv[2];
+const out = process.argv[2], command = process.argv[3] || '/cloud-setup';
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 const S = 1.44, OX = 1600, OY = 120 + 30;         // CSS px -> global points (zoomLevel 2, window on cs07 4K display)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -36,7 +36,7 @@ const ed = `()=>[...document.querySelectorAll('[contenteditable=true]')].pop()`;
 let [x, y] = await rect(ed);
 await click(x - 200, y, 900);
 await ev(`(${ed})().focus()`); mark('type');
-for (const ch of '/cloud-setup') { await cdp('Input.insertText', { text: ch }); await sleep(75); }
+for (const ch of command) { await cdp('Input.insertText', { text: ch }); await sleep(75); }
 await sleep(500);
 const send = `()=>[...document.querySelectorAll('button[aria-label=Send]')].pop()`;
 [x, y] = await rect(send); move(x, y, 600); await sleep(200);

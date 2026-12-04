@@ -20,7 +20,7 @@ All footage is one real, unedited take of Devin Desktop v3.16.16 (dark theme). T
 
 ```sh
 osascript -e 'tell application "System Events" to keystroke "n" using command down'   # fresh Local session
-node take.mjs takes/take4.mp4
+node take.mjs takes/take4.mp4            # retake on a repo that has a blueprint: add '/cloud-setup blueprint'
 python3 edit.py takes/take4.mp4 out/07-blueprint.mp4
 ```
 Raw footage is not committed.
