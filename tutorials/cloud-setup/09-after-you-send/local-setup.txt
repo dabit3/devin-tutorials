@@ -1,0 +1,5 @@
+cat .claude/agents/cs09-reviewer.md
+cat .mcp.json
+grep WEBHOOK .env | sed 's/=.*/=********/'
+cat ~/.claude/projects/*billing/memory/cs09-release-checklist.md
+git remote get-url origin | sed 's#.*github.com/##'

@@ -51,25 +51,26 @@ description: Reviews billing diffs for money-handling mistakes.
 Read the diff. Flag floats, missing tests and unrounded totals.
 J
 cat > .mcp.json <<'J'
-{ "mcpServers": { "cs09-billing-docs": { "command": "npx", "args": ["-y", "@acme/billing-docs-mcp"], "env": { "CS09_DOCS_TOKEN": "${CS09_DOCS_TOKEN}" } } } }
+{ "mcpServers": { "cs09-invoice-docs": { "command": "npx", "args": ["-y", "@acme/invoice-docs-mcp"] } } }
 J
 cat > .env <<'J'
 CS09_STRIPE_TEST_KEY=sk_test_cs09_demo_4eC39HqLyjWDarjtT1zdp7dc
 CS09_DOCS_TOKEN=cs09-demo-token-not-real
+CS09_WEBHOOK_SECRET=whsec_cs09_demo_not_real
 J
 printf 'node_modules\n.env\n' > .gitignore
 git add -A >/dev/null && git -c user.name=demo -c user.email=demo@example.com commit -qm "Initial billing service" 2>/dev/null || true
 M=~/.claude/projects/$(printf '%s' "$P" | sed 's#[/.]#-#g')/memory
 mkdir -p "$M"
-L='- [cs09 test command](cs09-test-command.md) — run tests with npm test'
+L='- [cs09 release checklist](cs09-release-checklist.md) — steps before each release'
 grep -qxF -- "$L" "$M/MEMORY.md" 2>/dev/null || printf '%s\n' "$L" >> "$M/MEMORY.md"
-cat > "$M/cs09-test-command.md" <<'J'
+cat > "$M/cs09-release-checklist.md" <<'J'
 ---
-name: cs09 test command
-description: How to run the tests in acme-legacy-billing
+name: cs09 release checklist
+description: Steps before each acme-legacy-billing release
 type: project
 ---
-Run `npm test` from the repo root; tests live in tests/.
+Bump the version in package.json and tag the release before npm run release.
 J
 echo "demo project ready: $P"
 ls -A "$P"

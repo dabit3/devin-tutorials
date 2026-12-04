@@ -1,5 +1,5 @@
 #!/bin/bash
-# Records the takes used by edit.py into $RAW: desk.mov (Devin Desktop), web.mov (plugin, secret, memory)
+# Records the takes used by edit.py into $RAW: term.mov (Ghostty: the local files), desk.mov (Devin Desktop), web.mov (plugin, secret, memory)
 # and env.mov + env2.mov (blueprint build, cut when the build finishes). Before running:
 #   - setup-demo.sh ran; Devin Desktop (dark) is full screen on the 4K virtual display (vdisplay) with
 #     --remote-debugging-port=9335, UI zoom 1.728 and the side panel hidden.
@@ -32,7 +32,15 @@ mark() { python3 -c "print('$1', round($(now) - $T0, 2))" >> "$RAW/web.marks"; }
 node web.mjs secrets; mark secrets; sleep 4
 node web.mjs memory; mark memory; sleep 4; stop
 
-# 3. Desktop: open the run from its card and scroll the per-item results.
+# 3. Ghostty, full screen with ghostty.conf: the local setup that was sent, one command per line of local-setup.txt.
+open -na Ghostty --args --config-default-files=false --config-file="$PWD/ghostty.conf" "--command=/usr/bin/env PS1='%1~ %# ' /bin/zsh -f"
+read -p "Make the Ghostty window full screen on the virtual display (Cmd+Return), then press Enter "
+key() { osascript -e 'on run a' -e 'tell application "System Events" to keystroke (item 1 of a)' -e 'tell application "System Events" to key code 36' -e 'end run' "$1"; }
+key "cd ~/repos/acme-legacy-billing && clear"; sleep 1; /tmp/mouse move 3500 2100 0.1
+VD=1 ./rec.sh "$RAW/term.mov" & sleep 2
+while IFS= read -r l; do key "$l"; sleep 0.7; done < local-setup.txt; sleep 4; stop
+
+# 4. Desktop: open the run from its card and scroll the per-item results.
 osascript -e 'tell application "Devin" to activate'; /tmp/mouse move 2900 1500 0.2
 VD=1 ./rec.sh "$RAW/desk.mov" & sleep 2.5
 node go.mjs click "Open" 0 1.1; sleep 3.5
