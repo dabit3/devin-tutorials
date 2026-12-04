@@ -31,4 +31,4 @@ python3 edit/build.py edit/edit.json aio-b-side-rail.mp4
 python3 edit/build.py edit/edit.json - --still 40 still.png                         # one full frame
 ```
 
-Raw takes live in `~/aio/takes` (not committed). Every name in the demo uses the `aio-b-` prefix. The secret values are fake and never shown.
+Recorders capture AVFoundation device `SCREEN` (default `1`, the virtual display on the capture Mac; check with `ffmpeg -f avfoundation -list_devices true -i ""`). Raw takes live in `~/aio/takes` (not committed). Every name in the demo uses the `aio-b-` prefix. The secret values are fake and never shown.

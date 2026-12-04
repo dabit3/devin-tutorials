@@ -1,5 +1,5 @@
 #!/bin/bash
-# local-take.sh <project> <out.mp4> [seconds]: record the opening Ghostty shot on the capture display (avfoundation screen 1, CG origin X=1600).
+# local-take.sh <project> <out.mp4> [seconds]: record the opening Ghostty shot on the capture display (avfoundation device $SCREEN, default 1; list with `ffmpeg -f avfoundation -list_devices true -i ""`; CG origin X=1600).
 # Needs the `mouse` binary (swiftc -O mouse.swift -o mouse) in $TOOLS (default: this folder).
 set -e
 here=$(cd "$(dirname "$0")" && pwd); TOOLS=${TOOLS:-$here}; X=${X:-1600}
@@ -17,7 +17,7 @@ end tell' 2>/dev/null && break; sleep 1
 done
 "$TOOLS/mouse" move 700 600 20
 sleep 4
-ffmpeg -hide_banner -loglevel error -y -f avfoundation -capture_cursor 0 -framerate 60 -pixel_format nv12 -i 1:none -t "${3:-9}" -c:v h264_videotoolbox -b:v 30M -r 60 "$2" &
+ffmpeg -hide_banner -loglevel error -y -f avfoundation -capture_cursor 0 -framerate 60 -pixel_format nv12 -i "${SCREEN:-1}:none" -t "${3:-11}" -c:v h264_videotoolbox -b:v 30M -r 60 "$2" &
 ff=$!
 sleep 1.5; touch "$GO"
 wait $ff

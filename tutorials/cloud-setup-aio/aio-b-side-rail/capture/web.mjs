@@ -15,7 +15,7 @@ if (anchor) { console.log(await ev(`(()=>{const e=[...document.querySelectorAll(
 await ev(`document.activeElement&&document.activeElement.blur()`);
 if (out === '-') execFileSync('screencapture', ['-x', '-D2', '/tmp/web.png']);
 else {
-  const ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'avfoundation', '-capture_cursor', '0', '-framerate', '60', '-pixel_format', 'nv12', '-i', '1:none', '-t', secs, '-c:v', 'h264_videotoolbox', '-b:v', '30M', '-r', '60', out], { stdio: 'ignore' });
+  const ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'avfoundation', '-capture_cursor', '0', '-framerate', '60', '-pixel_format', 'nv12', '-i', `${process.env.SCREEN || '1'}:none`, '-t', secs, '-c:v', 'h264_videotoolbox', '-b:v', '30M', '-r', '60', out], { stdio: 'ignore' });
   await new Promise(r => ff.on('exit', r));
 }
 ws.close();
