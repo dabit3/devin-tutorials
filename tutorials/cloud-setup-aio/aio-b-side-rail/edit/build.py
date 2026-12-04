@@ -88,9 +88,11 @@ def main():
              '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
              '-movflags', '+faststart', sys.argv[2]]
     r = subprocess.Popen([sys.executable, f'{HERE}/rail.py', f'{tmp}/rail.json'], stdout=subprocess.PIPE)
-    p = subprocess.run(args, stdin=r.stdout)
+    p = subprocess.Popen(args, stdin=r.stdout)
+    r.stdout.close()                # ffmpeg owns the pipe; if it exits early, rail.py gets EPIPE instead of blocking
+    code = p.wait()
     r.wait()
-    sys.exit(p.returncode)
+    sys.exit(code or r.returncode)
 
 
 if __name__ == '__main__':
