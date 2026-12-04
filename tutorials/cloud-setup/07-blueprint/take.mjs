@@ -1,10 +1,10 @@
-// Records one real /cloud-setup -> Blueprint -> Send take. node take.mjs takes/take4.mp4 ['/cloud-setup blueprint' for a repo that has one]
+// Records one real /cloud-setup -> Blueprint -> Send take. node take.mjs takes/take5.mp4 ['/cloud-setup blueprint' for a repo that has one]
 import { spawn, execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 const out = process.argv[2], command = process.argv[3] || '/cloud-setup';
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
-const S = 1.44, OX = 1600, OY = 120 + 30;         // CSS px -> global points (zoomLevel 2, window on cs07 4K display)
+const S = 1.44, OX = 1600, OY = 120;         // CSS px -> global points (zoomLevel 2, Desktop full screen on the cs07 4K display)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = [];
 let t0;
@@ -41,6 +41,7 @@ await sleep(500);
 const send = `()=>[...document.querySelectorAll('button[aria-label=Send]')].pop()`;
 [x, y] = await rect(send); move(x, y, 600); await sleep(200);
 mark('send'); await ev(`(${send})().click()`);
+await sleep(150); execFileSync('./mouse', ['move', '700', '600', '50']);   // park pointer off the capture display
 
 const bpCard = `()=>[...document.querySelectorAll('[role=button],button')].filter(e=>/^Blueprint\\s+Review, then send/.test(e.innerText.trim())).pop()`;
 const anyBp = `()=>[...document.querySelectorAll('[role=button],button')].filter(e=>/^Blueprint/.test(e.innerText.trim())).pop()`;
