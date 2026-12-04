@@ -12,7 +12,8 @@ import path from 'path';
 const CDP_BASE = process.env.CDP || 'http://127.0.0.1:9335';
 const AVF_INDEX = process.env.AVF_INDEX || '1';
 const OUT_DIR = process.env.OUT_DIR || '/tmp/cs05_work';
-fs.mkdirSync(OUT_DIR, { recursive: true });
+fs.mkdirSync(OUT_DIR, { recursive: true, mode: 0o700 });
+fs.chmodSync(OUT_DIR, 0o700);
 
 const RAW_MP4 = path.join(OUT_DIR, 'raw.mp4');
 const EVENTS_JSON = path.join(OUT_DIR, 'events.json');
@@ -278,7 +279,7 @@ events.marks.end = nowSec();
 ff.stdin.write('q');
 await new Promise(resolve => ff.on('close', resolve));
 
-fs.writeFileSync(EVENTS_JSON, JSON.stringify(events, null, 2));
+fs.writeFileSync(EVENTS_JSON, JSON.stringify(events, null, 2), { mode: 0o600 });
 console.log('Saved:', RAW_MP4, EVENTS_JSON);
 console.log('Marks:', events.marks);
 ws.close();
