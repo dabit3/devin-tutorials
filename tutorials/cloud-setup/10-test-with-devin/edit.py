@@ -1,38 +1,52 @@
 #!/usr/bin/env python3
-"""edit.py RAW OUT.mp4 STILL.png: retime one fixed full-frame 4K60 take.
+"""edit.py DESKTOP.mp4 WEB.mp4 OUT.mp4 STILL.png: join two fixed full-frame 4K60 takes.
 
 Every output frame is a whole, unscaled source frame: no crop, zoom or pan.
-The edit only changes playback speed (real time, then fast through the wait).
+The edit only picks source times and playback speed; shots meet on hard cuts.
 """
 import subprocess, sys
 
-RAW, OUT, STILL = sys.argv[1:4]
+DESKTOP, WEB, OUT, STILL = sys.argv[1:5]
 W, H, FPS = 3840, 2160, 60
-# (source start s, source end s, speed): click Test with Devin, the cloud session works, the report.
-SEGMENTS = [(1.0, 3.6, 1.0), (3.6, 37.3, 7.5), (37.3, 39.4, 1.0)]
-STILL_AT = 39.2  # source time of the PNG still
+# (take, source start s, source end s, speed)
+SEGMENTS = [
+    (DESKTOP, 1.0, 3.6, 1.0),    # Desktop: click Test with Devin on the Cloud setup run card
+    (DESKTOP, 3.6, 37.3, 7.5),   # the cloud session works through each sent item
+    (DESKTOP, 37.3, 39.4, 1.0),  # its report: 2 of 2 items work
+    (WEB, 1.2, 3.65, 1.0),       # web app: the same run, then a click on the secret
+    (WEB, 4.3, 6.6, 1.0),        # Secrets, filtered to CS10B_LEDGER_API_KEY
+    (WEB, 13.2, 16.0, 1.0),      # the ledger-api blueprint the session ran in
+]
+STILL_FROM, STILL_AT = DESKTOP, 39.2  # source of the PNG still
 
-picks = []  # source frame index for each output frame
-for start, end, speed in SEGMENTS:
-    n = round((end - start) / speed * FPS)
-    picks += [round((start + i * speed / FPS) * FPS) for i in range(n)]
+def frames(path):
+    dec = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-i", path, "-vf", f"fps={FPS}",
+                            "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"], stdout=subprocess.PIPE)
+    return dec
 
-frame = W * H * 3 // 2
-dec = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-i", RAW, "-f", "rawvideo",
-                        "-pix_fmt", "yuv420p", "-"], stdout=subprocess.PIPE)
+size = W * H * 3 // 2
 enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "yuv420p",
                         "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-an", "-c:v", "libx264",
                         "-preset", "medium", "-crf", "16", "-profile:v", "high", "-pix_fmt", "yuv420p",
                         "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-src, buf = -1, None
-for want in picks:
-    while src < want:
-        buf = dec.stdout.read(frame)
-        if len(buf) < frame:
-            sys.exit(f"source ended at frame {src}")
-        src += 1
-    enc.stdin.write(buf)
-enc.stdin.close(); enc.wait(); dec.kill()
-subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(STILL_AT), "-i", RAW,
+decs, total = {}, 0
+for path, start, end, speed in SEGMENTS:
+    if path not in decs:
+        decs[path] = [frames(path), -1, None]
+    d = decs[path]
+    for i in range(round((end - start) / speed * FPS)):
+        want = round((start + i * speed / FPS) * FPS)
+        if want < d[1]:
+            sys.exit("segments of one take must move forward")
+        while d[1] < want:
+            d[2] = d[0].stdout.read(size)
+            if len(d[2]) < size:
+                sys.exit(f"{path} ended at frame {d[1]}")
+            d[1] += 1
+        enc.stdin.write(d[2]); total += 1
+enc.stdin.close(); enc.wait()
+for d in decs.values():
+    d[0].kill()
+subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(STILL_AT), "-i", STILL_FROM,
                 "-frames:v", "1", STILL], check=True)
-print(f"{len(picks) / FPS:.2f} s, {len(picks)} frames -> {OUT}")
+print(f"{total / FPS:.2f} s, {total} frames -> {OUT}")
