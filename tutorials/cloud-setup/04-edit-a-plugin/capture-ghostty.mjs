@@ -11,11 +11,11 @@ import os from "node:os";
 import path from "node:path";
 
 const SCREEN_INDEX = process.env.SCREEN_INDEX || "1";
-const OUT_DIR = process.env.OUT_DIR || path.join(os.homedir(), ".cache", "cs04e-capture");
+const OUT_DIR = path.resolve(process.env.OUT_DIR || path.join(os.homedir(), ".cache", "cs04e-capture"));
 fs.mkdirSync(OUT_DIR, { recursive: true, mode: 0o700 });
 fs.chmodSync(OUT_DIR, 0o700);
 
-const RAW_MP4 = process.env.GHOSTTY_RAW_MP4 || path.join(OUT_DIR, "cs04e-ghostty-raw.mp4");
+const RAW_MP4 = path.resolve(process.env.GHOSTTY_RAW_MP4 || path.join(OUT_DIR, "cs04e-ghostty-raw.mp4"));
 const READY_FILE = path.join(OUT_DIR, "ghostty-ready");
 const START_FILE = path.join(OUT_DIR, "ghostty-start");
 const DONE_FILE = path.join(OUT_DIR, "ghostty-done");
