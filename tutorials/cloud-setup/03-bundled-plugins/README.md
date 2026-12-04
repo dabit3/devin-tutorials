@@ -25,4 +25,6 @@ python3 edit.py raw/take.mp4 cs03-bundled-plugins.mp4   # SEGS/KEYS match the lo
 ```
 
 Demo project: a small `acme-legacy-billing` repo with `CLAUDE.md`, `.claude/skills|agents|commands`, `.mcp.json`, `AGENTS.md`,
-`.agents/skills`, `GEMINI.md`, `~/.codex/AGENTS.md`, and a `.env` with fake values only. Raw footage is not committed.
+`.agents/skills`, `GEMINI.md`, `~/.codex/AGENTS.md`, and a `.env` with fake values only. The agent files are untracked.
+`origin` is a connected repo that already has a blueprint (`thequantexplorer/marketview-feed-legacy`), so `/cloud-setup` shows no Blueprint card.
+Its plugin names were not in Devin Cloud yet, so no row shows an "already in Devin" badge. Raw footage is not committed.

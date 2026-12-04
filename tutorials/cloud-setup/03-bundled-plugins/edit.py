@@ -11,7 +11,7 @@ SRC, OUT = sys.argv[1], sys.argv[2]
 W, H, FPS, XF = 3840, 2160, 60, 0.2
 
 # (src_start, src_end): typing -> plan ready -> leave one plugin out -> send -> Sent
-SEGS = [(2.6, 6.35), (6.95, 8.4), (11.9, 14.9), (15.0, 16.5), (22.0, 25.2)]
+SEGS = [(2.45, 6.2), (8.95, 10.4), (13.8, 16.8), (16.87, 18.37), (22.8, 26.0)]
 
 # camera keys in output seconds: (t, cx, cy, zoom)
 KEYS = [
