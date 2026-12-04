@@ -31,9 +31,9 @@ const box = await p.evaluate(() => {
   e.focus(); const r = e.getBoundingClientRect(); return [r.x + 40, r.y + r.height / 2];
 });
 mark('typing');
-{ const c = await p.createCDPSession(); await c.send('Input.insertText', { text: '/cl' }); }
+{ const c = await p.createCDPSession(); await c.send('Input.insertText', { text: '/cloud-se' }); }
 await sleep(90);
-await p.keyboard.type('oud-setup', { delay: 70 });
+await p.keyboard.type('tup', { delay: 90 });
 await sleep(700);
 await p.keyboard.press('Enter');
 await sleep(250);

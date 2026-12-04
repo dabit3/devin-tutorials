@@ -12,23 +12,23 @@ W, H, FPS = 3840, 2160, 60
 U = W / 1024  # keyframes below are in a 1024x576 reference frame
 
 # output time -> source time (piecewise linear; 0.5x while the scan line is up)
-TIME = [(0.0, 6.4), (2.5, 8.9), (3.6, 9.45), (6.65, 12.5), (9.75, 15.6), (11.75, 17.6)]
+TIME = [(0.0, 6.2), (1.9, 8.1), (2.15, 8.35), (2.9, 8.72), (6.0, 11.82), (8.9, 14.72), (10.6, 16.42)]
 # output time, centre x, centre y, zoom
 CAM = [
-    (0.0, 535, 330, 1.55),   # composer
-    (2.5, 535, 320, 1.70),
-    (3.4, 300, 170, 1.75),   # "Scanning your local setup..."
-    (4.6, 300, 230, 1.70),   # cards in the chat
-    (5.5, 704, 320, 1.60),   # one plugin per local agent
-    (6.4, 790, 445, 2.00),   # Send to Devin Cloud
-    (7.8, 720, 300, 1.60),   # secrets: names only, values redacted
-    (9.6, 720, 310, 1.68),
-    (11.0, 512, 288, 1.00),  # pull back for the end mark
-    (11.75, 512, 288, 1.00),
+    (0.0, 533, 250, 1.58),   # composer, framed above the rows below it
+    (2.0, 533, 254, 1.62),
+    (2.8, 300, 170, 1.75),   # "Scanning your local setup..."
+    (3.9, 300, 215, 1.70),   # cards in the chat
+    (4.9, 704, 320, 1.60),   # one plugin per local agent
+    (5.8, 790, 445, 2.00),   # Send to Devin Cloud
+    (7.1, 704, 300, 1.60),   # secrets: names only, values redacted
+    (8.8, 704, 310, 1.68),
+    (9.9, 512, 288, 1.00),   # pull back for the end mark
+    (10.6, 512, 288, 1.00),
 ]
 DUR = TIME[-1][0]
 SRC_START = TIME[0][1]
-TEXT = "Reads only. Nothing leaves until you click Send to Devin Cloud."
+TEXT = "Read-only until you send."
 
 def ease(u):
     u = min(max(u, 0.0), 1.0)
@@ -53,7 +53,7 @@ def cam(t):
 def end_mark():
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    f = ImageFont.truetype("/System/Library/Fonts/SFNS.ttf", 72)
+    f = ImageFont.truetype("/System/Library/Fonts/SFNS.ttf", 60)
     x0, y0, x1, y1 = d.textbbox((0, 0), TEXT, font=f)
     d.text(((W - (x1 - x0)) / 2, H / 2 - (y1 - y0) / 2), TEXT, font=f, fill=(236, 236, 236, 255))
     a = np.asarray(img).astype(np.float32)
@@ -81,8 +81,8 @@ for n in range(int(round(DUR * FPS))):
     y0 = min(max(cy * U - ch / 2, 0), H - ch)
     M = np.float32([[z, 0, -x0 * z], [0, z, -y0 * z]])
     out = cv2.warpAffine(frame, M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    dim = 1 - 0.80 * ease((t - 10.2) / 0.8)
-    ta = ease((t - 10.6) / 0.6)
+    dim = 1 - 0.80 * ease((t - 9.2) / 0.8)
+    ta = ease((t - 9.5) / 0.6)
     if dim < 1 or ta > 0:
         o = out.astype(np.float32) * dim
         if ta > 0:
