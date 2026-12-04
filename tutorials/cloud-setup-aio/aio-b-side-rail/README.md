@@ -1,16 +1,13 @@
 # aio-b — Side rail
 
-One silent 4K video (3840×2160, 60 fps, H.264, no audio) that shows how Devin Cloud Setup sends a whole local project to Devin Cloud: the codebase and its setup, the secrets, and the coding agent's skills, rules and MCPs.
+One short silent 4K video (about 26 s, 3840×2160, 60 fps, H.264, no audio) that shows, at a high level, how Devin Cloud Setup sends a whole local project to Devin Cloud. There are four beats, each with one short line:
 
-1. **Your project**: Ghostty shows the repo origin, the codebase files, the `CLAUDE.md` rules, a skill, an MCP server and a `.env` file with masked values.
-2. **Scan**: `/cloud-setup` in Devin Desktop scans the whole project.
-3. **Send it all**: the plugin, the secrets and the drafted codebase setup are each sent to Devin Cloud.
-4. **Codebase**: the Cloud Setup run for the repo, then the repo's setup steps in the web app.
-5. **Secrets**: the secrets list (names only).
-6. **Plugins**: the plugin with its MCP, skill and rules.
-7. **Checked**: Test with Devin runs a cloud session that checks each item and reports that all of them work.
+1. **Your project**: Ghostty shows the local project: repo, codebase, rules, a skill, an MCP server and a `.env` file with masked values.
+2. **Send**: `/cloud-setup` in Devin Desktop finds it all, and it is sent to Devin Cloud.
+3. **In the cloud**: the Cloud Setup run page shows every item created.
+4. **It works**: Test with Devin runs a cloud session and reports that every item works.
 
-Layout: the footage sits at a fixed size (2816×1584, 73% of the width) in a rounded frame on the left of a near-black canvas. A rail on the right lists the seven beats. The active beat is bright and has one line of explanation under it; past beats dim. Only the rail text animates. The footage never zooms, pans or crops; shots change with hard cuts, and some waits are sped up.
+Layout: the footage sits at a fixed size (2816×1584, 73% of the width) in a rounded frame on the left of a near-black canvas. A rail on the right lists the four beats. The active beat is bright and has one line of explanation under it; past beats dim. Only the rail text animates. The footage never zooms, pans or crops; shots change with hard cuts, and some waits are sped up.
 
 ## Files
 
