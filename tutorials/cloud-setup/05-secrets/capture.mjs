@@ -7,19 +7,36 @@
 
 import { spawn } from 'child_process';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 
 const CDP_BASE = process.env.CDP || 'http://127.0.0.1:9335';
 const AVF_INDEX = process.env.AVF_INDEX || '1';
-const OUT_DIR = process.env.OUT_DIR || '/tmp/cs05_work';
-const outDirExisted = fs.existsSync(OUT_DIR);
-fs.mkdirSync(OUT_DIR, { recursive: true, mode: 0o700 });
-if (!outDirExisted) {
-  fs.chmodSync(OUT_DIR, 0o700);
+const OUT_DIR = process.env.OUT_DIR
+  ? path.resolve(process.env.OUT_DIR)
+  : fs.mkdtempSync(path.join(os.tmpdir(), 'cs05-work-'));
+
+if (process.env.OUT_DIR) {
+  let st = null;
+  try {
+    st = fs.lstatSync(OUT_DIR);
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+  }
+  if (st) {
+    if (!st.isDirectory() || st.isSymbolicLink() || (process.getuid && st.uid !== process.getuid())) {
+      throw new Error(`Refusing to write to untrusted OUT_DIR: ${OUT_DIR}`);
+    }
+  } else {
+    fs.mkdirSync(OUT_DIR, { recursive: true, mode: 0o700 });
+    fs.chmodSync(OUT_DIR, 0o700);
+  }
 }
 
 const RAW_MP4 = path.join(OUT_DIR, 'raw.mp4');
+const TMP_RAW_MP4 = path.join(OUT_DIR, `raw.${process.pid}.tmp.mp4`);
 const EVENTS_JSON = path.join(OUT_DIR, 'events.json');
+const TMP_EVENTS_JSON = path.join(OUT_DIR, `events.${process.pid}.tmp.json`);
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -154,49 +171,54 @@ const ffArgs = [
   '-c:v', 'h264_videotoolbox',
   '-b:v', '45M',
   '-pix_fmt', 'yuv420p',
-  RAW_MP4,
+  TMP_RAW_MP4,
 ];
 
-// Pre-create RAW_MP4 with owner-only permissions before ffmpeg writes to it
-fs.closeSync(fs.openSync(RAW_MP4, 'w', 0o600));
-fs.chmodSync(RAW_MP4, 0o600);
+// Exclusively create temp recording file (mode 0600, no symlink follow, preserves prior raw.mp4 on failure)
+fs.closeSync(fs.openSync(TMP_RAW_MP4, fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_WRONLY, 0o600));
+fs.chmodSync(TMP_RAW_MP4, 0o600);
 
-console.log('Starting ffmpeg capture ->', RAW_MP4);
+console.log('Starting ffmpeg capture ->', TMP_RAW_MP4);
 const ff = spawn('ffmpeg', ffArgs, { stdio: ['pipe', 'pipe', 'pipe'] });
 let ffStarted = false;
 let t0 = 0;
 let ffStderr = '';
 
-await new Promise((resolve, reject) => {
-  const timer = setTimeout(() => {
-    if (!ffStarted) {
-      ff.kill('SIGKILL');
-      reject(new Error(`ffmpeg did not start recording within 5s (AVF_INDEX=${AVF_INDEX}): ${ffStderr.slice(-400)}`));
-    }
-  }, 5000);
+try {
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      if (!ffStarted) {
+        ff.kill('SIGKILL');
+        reject(new Error(`ffmpeg did not start recording within 5s (AVF_INDEX=${AVF_INDEX}): ${ffStderr.slice(-400)}`));
+      }
+    }, 5000);
 
-  const onData = chunk => {
-    const s = chunk.toString();
-    ffStderr = (ffStderr + s).slice(-2000);
-    if (!ffStarted && s.includes('frame=')) {
-      ffStarted = true;
-      t0 = performance.now();
+    const onData = chunk => {
+      const s = chunk.toString();
+      ffStderr = (ffStderr + s).slice(-2000);
+      if (!ffStarted && s.includes('frame=')) {
+        ffStarted = true;
+        t0 = performance.now();
+        clearTimeout(timer);
+        resolve();
+      }
+    };
+    ff.stderr.on('data', onData);
+    ff.once('error', err => {
       clearTimeout(timer);
-      resolve();
-    }
-  };
-  ff.stderr.on('data', onData);
-  ff.once('error', err => {
-    clearTimeout(timer);
-    reject(err);
+      reject(err);
+    });
+    ff.once('exit', (code, signal) => {
+      if (!ffStarted) {
+        clearTimeout(timer);
+        reject(new Error(`ffmpeg exited before recording started (code=${code}, signal=${signal}): ${ffStderr.slice(-400)}`));
+      }
+    });
   });
-  ff.once('exit', (code, signal) => {
-    if (!ffStarted) {
-      clearTimeout(timer);
-      reject(new Error(`ffmpeg exited before recording started (code=${code}, signal=${signal}): ${ffStderr.slice(-400)}`));
-    }
-  });
-});
+} catch (err) {
+  fs.rmSync(TMP_RAW_MP4, { force: true });
+  throw err;
+}
 
 const nowSec = () => +( (performance.now() - t0) / 1000 ).toFixed(4);
 
@@ -332,11 +354,19 @@ for (let i = 0; i < 100; i++) {
 await sleep(2200);
 events.marks.end = nowSec();
 
-// Stop ffmpeg cleanly
+// Stop ffmpeg cleanly and atomically publish recording + events
 ff.stdin.write('q');
 await new Promise(resolve => ff.on('close', resolve));
+fs.renameSync(TMP_RAW_MP4, RAW_MP4);
 
-fs.writeFileSync(EVENTS_JSON, JSON.stringify(events, null, 2), { mode: 0o600 });
+const evFd = fs.openSync(TMP_EVENTS_JSON, fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_WRONLY, 0o600);
+try {
+  fs.writeFileSync(evFd, JSON.stringify(events, null, 2));
+} finally {
+  fs.closeSync(evFd);
+}
+fs.chmodSync(TMP_EVENTS_JSON, 0o600);
+fs.renameSync(TMP_EVENTS_JSON, EVENTS_JSON);
 console.log('Saved:', RAW_MP4, EVENTS_JSON);
 console.log('Marks:', events.marks);
 ws.close();
