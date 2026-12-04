@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cut the Desktop take and the web takes into the 07-blueprint tutorial: hard cuts only, one fixed full frame per shot (no zoom, crop or pan). Silent, 4K60 H.264.
+"""Cut the Ghostty take, the Desktop take and the web takes into the 07-blueprint tutorial: hard cuts only, one fixed full frame per shot (no zoom, crop or pan). Silent, 4K60 H.264.
 
 python3 edit.py takes/ out/07-blueprint.mp4
 """
@@ -9,6 +9,7 @@ TAKES, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
 # (take, source start, source end, speed) in seconds; hand-tuned to these takes, retune for new ones
 SEGS = [
+    ('local.mp4', 1.2, 5.2, 1),       # Ghostty: package.json scripts, CI workflow, README run steps
     ('desktop.mp4', 8.0, 9.6, 1),     # /cloud-setup sent: cards, Blueprint Drafting…
     ('desktop.mp4', 22.0, 24.2, 1),   # draft ready: Review, then send
     ('desktop.mp4', 26.6, 31.2, 1),   # open the card, read environment.yaml
