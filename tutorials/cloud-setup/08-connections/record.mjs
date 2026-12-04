@@ -27,8 +27,10 @@ await c.ev(() => document.querySelector('[contenteditable=true], textarea').focu
 
 // --- record
 const ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'avfoundation', '-capture_cursor', '1', '-framerate', '60', '-pixel_format', 'nv12', '-i', `${process.env.SCREEN || '1'}:none`,
-  '-c:v', 'h264_videotoolbox', '-b:v', '40M', '-pix_fmt', 'yuv420p', OUT], { stdio: ['pipe', 'inherit', 'inherit'] }); globalThis.ff = ff;
-T0 = Date.now(); await sleep(1500); mark('start');
+  '-c:v', 'h264_videotoolbox', '-b:v', '40M', '-pix_fmt', 'yuv420p', OUT], { stdio: ['pipe', 'inherit', 'inherit'] }); globalThis.ff = ff; const ffDone = new Promise(r => ff.on('close', r));
+T0 = Date.now(); await sleep(1500);
+if (ff.exitCode !== null) { console.log('ffmpeg exited before recording started'); process.exit(1); }
+mark('start');
 for (const ch of '/cloud-setup') { await c.send('Input.insertText', { text: ch }); await sleep(55); }
 mark('typed'); await sleep(450);
 await c.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
@@ -49,6 +51,6 @@ mark('added'); await sleep(1500);
 const si = await c.find('Sign in', 'button, button *, a');
 if (si) { await moveTo(si, 900); mark('hover-signin'); }
 await sleep(2500); mark('end');
-ff.stdin.write('q'); await new Promise(r => ff.on('close', r));
+if (ff.exitCode === null) ff.stdin.write('q'); await ffDone;
 fs.writeFileSync(OUT.replace(/\.\w+$/, '.json'), JSON.stringify({ log, panelText: (await c.text()).slice(-1500) }, null, 1));
 process.exit(0);
