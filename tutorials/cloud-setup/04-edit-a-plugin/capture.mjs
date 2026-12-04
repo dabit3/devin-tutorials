@@ -16,12 +16,12 @@ import { spawn } from "node:child_process";
 
 const CDP_URL = process.env.CDP_URL || "http://127.0.0.1:9335";
 const SCREEN_INDEX = process.env.SCREEN_INDEX || "1";
-const OUT_DIR = process.env.OUT_DIR || path.join(os.homedir(), ".cache", "cs04d-capture");
+const OUT_DIR = process.env.OUT_DIR || path.join(os.homedir(), ".cache", "cs04e-capture");
 fs.mkdirSync(OUT_DIR, { recursive: true, mode: 0o700 });
 fs.chmodSync(OUT_DIR, 0o700);
 
-const RAW_MP4 = process.env.RAW_MP4 || path.join(OUT_DIR, "cs04d-raw.mp4");
-const EVENTS_JSON = process.env.EVENTS_JSON || path.join(OUT_DIR, "cs04d-events.json");
+const RAW_MP4 = process.env.RAW_MP4 || path.join(OUT_DIR, "cs04e-raw.mp4");
+const EVENTS_JSON = process.env.EVENTS_JSON || path.join(OUT_DIR, "cs04e-events.json");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -304,7 +304,7 @@ async function main() {
     await cdp.selectAllAndDelete();
     await sleep(70);
     mark("type_name");
-    await cdp.typeText("cs04d-ledger-toolkit", 14);
+    await cdp.typeText("cs04e-ledger-toolkit", 14);
     await sleep(180);
 
     const descInput =
@@ -350,23 +350,23 @@ async function main() {
     await cdp.clickAt(addBtn.x, addBtn.y);
     await sleep(650);
 
-    // Select /cs04d-release-notes from the Add dropdown
+    // Select /cs04e-release-notes from the Add dropdown
     const releaseSkill = await findButtonRect(
       cdp,
-      `(el, r) => r.x > window.innerWidth * 0.5 && (el.innerText||"").trim() === "/cs04d-release-notes"`
+      `(el, r) => r.x > window.innerWidth * 0.5 && (el.innerText||"").trim() === "/cs04e-release-notes"`
     );
-    if (!releaseSkill) throw new Error("Could not find /cs04d-release-notes in Add dropdown");
+    if (!releaseSkill) throw new Error("Could not find /cs04e-release-notes in Add dropdown");
     mark("select_added_skill", { rect: releaseSkill.rect });
     await cdp.clickAt(releaseSkill.x, releaseSkill.y);
     await cdp.parkMouse();
     await sleep(900);
 
-    // 6. Remove /cs04d-legacy-lint via its trash button
+    // 6. Remove /cs04e-legacy-lint via its trash button
     const removeBtn = await cdp.eval(`(() => {
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       let node;
       while ((node = walker.nextNode())) {
-        if (node.nodeValue && node.nodeValue.trim() === "/cs04d-legacy-lint") {
+        if (node.nodeValue && node.nodeValue.trim() === "/cs04e-legacy-lint") {
           let el = node.parentElement;
           for (let i = 0; i < 6 && el; i++) {
             const btns = [...el.querySelectorAll("button")];
@@ -382,7 +382,7 @@ async function main() {
       }
       return null;
     })()`);
-    if (!removeBtn) throw new Error("Could not find remove button for /cs04d-legacy-lint");
+    if (!removeBtn) throw new Error("Could not find remove button for /cs04e-legacy-lint");
     mark("click_remove_skill", { rect: removeBtn.rect });
     await cdp.clickAt(removeBtn.x, removeBtn.y);
     await cdp.parkMouse();
@@ -410,14 +410,17 @@ async function main() {
     await cdp.parkMouse();
 
     for (let i = 0; i < 60; i++) {
-      await sleep(250);
-      const body = await cdp.eval(`document.body.innerText`);
-      if (body.includes("Cloud setup run") && body.includes("Test with Devin")) {
+      await sleep(300);
+      const testBtn = await findButtonRect(
+        cdp,
+        `(el, r) => el.tagName === "BUTTON" && r.x < window.innerWidth * 0.5 && (el.innerText||"").trim() === "Test with Devin"`
+      );
+      if (testBtn) {
         mark("sent_confirmed");
         break;
       }
     }
-    await sleep(1600);
+    await sleep(4500);
     mark("end_capture");
 
     const { code, exitedEarly, stderrTail } = await recorder.stop();
