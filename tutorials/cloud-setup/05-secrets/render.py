@@ -186,12 +186,51 @@ def render_segment(
     return written
 
 
+def render_plain_segment(
+    raw_mp4: str,
+    enc_stdin,
+    *,
+    label: str,
+    t_start: float,
+    t_end: float,
+) -> int:
+    duration = t_end - t_start
+    n_frames = int(round(duration * FPS))
+    print(f"[{label}] Rendering {n_frames} frames ({duration:.2f}s @ {FPS}fps) from [{t_start:.2f}s .. {t_end:.2f}s]")
+
+    dec_cmd = [
+        "ffmpeg", "-v", "error",
+        "-ss", f"{t_start:.6f}",
+        "-i", raw_mp4,
+        "-t", f"{duration + 0.1:.6f}",
+        "-vf", f"fps={FPS},scale={W}:{H}:flags=lanczos",
+        "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
+    ]
+    dec = subprocess.Popen(dec_cmd, stdout=subprocess.PIPE)
+    frame_bytes = W * H * 3
+    written = 0
+
+    for fi in range(n_frames):
+        raw = dec.stdout.read(frame_bytes)
+        if len(raw) < frame_bytes:
+            break
+        enc_stdin.write(raw)
+        written += 1
+        if fi % 120 == 0:
+            print(f"  [{label}] frame {fi}/{n_frames} (t={t_start + fi / FPS:.2f}s)")
+
+    dec.stdout.close()
+    dec.wait()
+    return written
+
+
 def main():
     if len(sys.argv) < 4:
         print("Usage: render.py <work_dir> <out_mp4> <out_still_png>")
         sys.exit(1)
 
     work_dir, out_mp4, out_still = sys.argv[1], sys.argv[2], sys.argv[3]
+    local_mp4 = os.path.join(work_dir, "local_raw.mp4")
     raw_mp4 = os.path.join(work_dir, "raw.mp4")
     events_path = os.path.join(work_dir, "events.json")
     cloud_mp4 = os.path.join(work_dir, "cloud_raw.mp4")
@@ -202,6 +241,7 @@ def main():
     marks = {k: (v + SYNC_OFFSET if isinstance(v, (int, float)) else v) for k, v in ev["marks"].items()}
     raw_dur = probe_duration(raw_mp4)
 
+    has_local = os.path.exists(local_mp4)
     has_cloud = os.path.exists(cloud_mp4) and os.path.exists(cloud_events_path)
     if has_cloud:
         desktop_mtime = max(os.path.getmtime(raw_mp4), os.path.getmtime(events_path))
@@ -243,7 +283,20 @@ def main():
     ]
     enc = subprocess.Popen(enc_cmd, stdin=subprocess.PIPE)
 
-    total_frames = render_segment(
+    total_frames = 0
+    if has_local:
+        local_dur = probe_duration(local_mp4)
+        t0_start = 0.15
+        t0_end = min(local_dur - 0.15, 4.15)
+        total_frames += render_plain_segment(
+            local_mp4,
+            enc.stdin,
+            label="local",
+            t_start=t0_start,
+            t_end=t0_end,
+        )
+
+    total_frames += render_segment(
         raw_mp4,
         events_path,
         enc.stdin,
