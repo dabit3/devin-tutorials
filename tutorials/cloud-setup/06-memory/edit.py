@@ -1,4 +1,5 @@
-"""Cut raw.mp4 (Desktop take, take.mjs) and web.mp4 (web app take, web-take.mjs) into the final silent 4K60 tutorial.
+"""Cut term.mp4 (local memory in Ghostty, term-take.mjs), raw.mp4 (Desktop take, take.mjs) and web.mp4
+(web app take, web-take.mjs) into the final silent 4K60 tutorial.
 
 Fixed full-frame shots joined by hard cuts: no zoom, crop or pan. The edit only retimes the capture, and the
 one overlay is a soft ring at each real click point, drawn while the element is on screen.
@@ -16,11 +17,12 @@ def load(path):
     ev = {k: v for k, v in json.load(open(path)).items() if isinstance(v, dict)}
     for v in ev.values(): v['t'] += OFFSET
     return ev
-D, Wb = load('events.json'), load('web-events.json')
-T, U = {k: v['t'] for k, v in D.items()}, {k: v['t'] for k, v in Wb.items()}
+D, Wb, Tm = load('events.json'), load('web-events.json'), load('term-events.json')
+T, U, L = ({k: v['t'] for k, v in e.items()} for e in (D, Wb, Tm))
 
-# (source, src_start, src_end, speed): Desktop shot, then hard cuts to the web app; waits are cut or sped up
-segs = [('raw.mp4', T['view'] + START, T['panel'], 1.0), ('raw.mp4', T['panel'], T['pick1'] - 0.25, 1.0),
+# (source, src_start, src_end, speed): local files, then hard cuts to the Desktop send and the web app; waits are cut or sped up
+segs = [('term.mp4', L['cmd0'] - 0.35, L['cmd3'] + 1.5, 1.0),     # the local memory file and MEMORY.md, printed
+        ('raw.mp4', T['view'] + START, T['panel'], 1.0), ('raw.mp4', T['panel'], T['pick1'] - 0.25, 1.0),
         ('raw.mp4', T['pick1'] - 0.25, T['send'] + 0.1, 1.0), ('raw.mp4', T['send'] + 0.1, T['result'], 3.0),
         ('raw.mp4', T['result'], T['result'] + 2.2, 1.0),
         ('web.mp4', U['run'] + 0.1, U['pick1'] + 0.05, 1.0),       # the run that was just sent: both items Created

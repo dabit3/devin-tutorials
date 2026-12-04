@@ -1,8 +1,9 @@
 # 06 · Memory
 
-A 16.6 s silent clip of the real Memory card from `/cloud-setup` in Devin Desktop, then the same notes in the
-Devin Cloud web app. In Desktop, every memory file and every `MEMORY.md` note is its own row, all start unselected,
-one file and one note are picked and sent. Hard cut to app.devin.ai: the Cloud Setup run lists both items as
+A 21.4 s silent clip that moves local agent memory to Devin Cloud. It opens in Ghostty on the real Claude Code
+memory of the demo project (`ls`, then `cat` of the memory file and of `MEMORY.md`). Hard cut to the Memory card of
+`/cloud-setup` in Devin Desktop: every memory file and every `MEMORY.md` note is its own row, all start unselected,
+the same file and one of those notes are picked and sent. Hard cut to app.devin.ai: the Cloud Setup run lists both items as
 **Created**, then the file and the note open in **Customize → Memory** with their content.
 
 Fixed full-frame shots joined by hard cuts: no zoom, crop or pan.
@@ -17,6 +18,10 @@ Fixed full-frame shots joined by hard cuts: no zoom, crop or pan.
 - `vdisplay.m`: a 1920×1080 @2x virtual display (3840×2160 px). Keep it running.
   `mainswap.swift` makes the physical display main again, so macOS banners land there and not in the capture.
   Put the Desktop window full screen on the virtual display and open Home with `Local` + the project folder.
+- Ghostty for the opening shot: `ghostty.conf` (GitHub Dark High Contrast, 26 pt, no title bar, native full screen)
+  with `zshrc` as its `.zshrc` (point `ZDOTDIR` in `ghostty.conf` at the folder that holds it, saved as `.zshrc`).
+  Launch it with `open -na Ghostty --args --config-default-files=false --config-file=$PWD/ghostty.conf`, move its window
+  onto the virtual display with System Events, then Cmd+Enter for full screen.
 - A second Chrome for the web shot, kiosk (no browser chrome) and dark, signed in to app.devin.ai, page zoom 150%
   (Cmd+= twice) so its text matches the Desktop shot. Move it onto the virtual display before kiosk takes over:
 
@@ -29,10 +34,12 @@ open -na "Google Chrome" --args --user-data-dir=$PWD/chrome-web --remote-debuggi
 
 ## Capture
 
-1. `node take.mjs` (Node 22) records the 4K display with ffmpeg/avfoundation (`SCREEN=1` is its index) and
+1. `GHOSTTY_PID=<pid> node term-take.mjs` brings Ghostty to the front, clears it and records while it types
+   `cd ~/.claude/projects/*cs06-orbit/memory`, `ls`, `cat cs06-seed-data.md`, `cat MEMORY.md`. Writes `term.mp4` and `term-events.json`.
+2. `node take.mjs` (Node 22) records the 4K display with ffmpeg/avfoundation (`SCREEN=1` is its index) and
    drives the real Desktop UI over CDP: types `/cloud-setup memory`, waits for the Memory panel, checks `PICK1` (a file)
    and `PICK2` (a note), clicks **Send to Devin Cloud**, and waits for the **Sent** run card. Writes `raw.mp4` and `events.json`.
-2. Take the newest run from Customize → Cloud Setup, then
+3. Take the newest run from Customize → Cloud Setup, then
    `CHROME_PID=<kiosk pid> node web-take.mjs <run-url> memory-cs06-seed-data "Logs go to"`.
    It loads the run in the kiosk, brings it to the front and records: the run with both items **Created**, a click on the
    file (opens it in Customize → Memory), then a click on the note in the memory tree. Writes `web.mp4` and `web-events.json`.
@@ -48,7 +55,7 @@ python3 -m venv .venv && .venv/bin/pip install numpy opencv-python-headless
 .venv/bin/python edit.py cs06-memory.mp4
 ```
 
-`edit.py` only retimes the untouched full frames: the Desktop shot starts once the `/cloud-setup` message is on screen
+`edit.py` only retimes the untouched full frames: the Ghostty shot runs from the first command to 1.5 s after the last, the Desktop shot starts once the `/cloud-setup` message is on screen
 and runs the send wait 3×; each web shot is a hard cut that skips the page load. The one overlay is a soft ring at
 each real click, drawn while the clicked control is on screen. It ends with a short fade to black.
 No cursor, captions, titles or sound.
