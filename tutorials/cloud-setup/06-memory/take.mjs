@@ -15,6 +15,9 @@ const textBox = text => ev(`(()=>{const e=[...document.querySelectorAll('button,
 
 await ev(`document.activeElement&&document.activeElement.blur()`);
 const ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'avfoundation', '-capture_cursor', '0', '-framerate', '60', '-pixel_format', 'nv12', '-i', `${SCREEN}:none`, '-c:v', 'h264_videotoolbox', '-b:v', '80M', '-color_range', 'tv', 'raw.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] });
+let ffExit = null; ff.on('exit', c => { ffExit = c; });
+const fail = msg => { console.error(msg); if (ffExit === null) ff.kill('SIGINT'); process.exit(1); };
+const until = async (fn, ms, what) => { const end = Date.now() + ms; let v; while (!(v = await fn())) { if (ffExit !== null) fail('ffmpeg exited'); if (Date.now() > end) fail(`timed out waiting for ${what}`); await sleep(100); } return v; };
 await sleep(1200); // avfoundation warm-up; its first frame is t=0
 const t0 = Date.now() - 1000; const E = {}; const mark = (k, extra) => { E[k] = { t: (Date.now() - t0) / 1000, ...extra }; console.log(k, E[k]); };
 const prompt = await ev(`(()=>{const b=document.querySelector('[aria-label=Prompt]').getBoundingClientRect();return [b.x,b.y,b.width,b.height]})()`);
@@ -25,14 +28,15 @@ for (const ch of '/cloud-setup memory') { await send('Input.insertText', { text:
 await sleep(350); mark('enter'); await key();
 await sleep(700);
 if (await ev(`!!document.querySelector('[aria-label=Prompt]')&&document.querySelector('[aria-label=Prompt]').textContent.includes('cloud-setup')`)) { await key(); mark('enter2'); }
-let p; while (!(p = await rowBox('Release branches'))) await sleep(100);
+await until(() => rowBox('Release branches'), 120000, 'the Memory panel');
 mark('panel', { box: await ev(`(()=>{const c=[...document.querySelectorAll('[role=checkbox]')].map(e=>e.getBoundingClientRect());return [c[0].x,c[0].y]})()`) });
 await sleep(1600);
-for (const [k, label] of [['pick1', 'cs06-test-command.md'], ['pick2', 'mock server'], ['pick3', 'radians']]) { const b = await rowBox(label); mark(k, { at: b }); await click(...b); await sleep(650); }
+for (const [k, label] of [['pick1', 'cs06-test-command.md'], ['pick2', 'mock server'], ['pick3', 'radians']]) { const b = await rowBox(label); if (!b) fail(`no Memory row for ${label}`); mark(k, { at: b }); await click(...b); await sleep(650); }
 await sleep(300);
-const s = await textBox('Send to Devin Cloud'); mark('send', { at: s }); await click(s[0], s[1]);
-const before = await ev(`document.body.innerText.length`);
-let n = 0; while (n++ < 300) { const txt = await ev(`document.body.innerText`); if (/\b(Sent|Created|Added|failed)\b/.test(txt.slice(-6000)) && !txt.includes('2 selected')) break; await sleep(100); }
+if (ffExit !== null) fail('ffmpeg exited before Send');
+const s = await textBox('Send to Devin Cloud'); if (!s) fail('no Send to Devin Cloud button'); mark('send', { at: s }); await click(s[0], s[1]);
+const run = await until(() => ev(`(()=>{const t=[...document.querySelectorAll('*')].find(e=>e.children.length===0&&e.textContent.trim()==='Cloud setup run');return t&&t.parentElement.parentElement.innerText})()`), 60000, 'the Cloud setup run card');
+if (!/^Sent\b/m.test(run)) fail(`run card is not Sent: ${run}`);
 mark('result');
 await sleep(3500); mark('end');
 ff.stdin.write('q'); await new Promise(r => ff.on('exit', r));
