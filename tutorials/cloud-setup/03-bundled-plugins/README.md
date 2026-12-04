@@ -1,0 +1,28 @@
+# 03 · Bundled plugins
+
+~12 s, 3840x2160, 60 fps, H.264, silent. Real Devin Desktop footage (dark theme) of `/cloud-setup`:
+the Bundled plugins card lists one plugin per local agent (`local-<org>-<repo>-claude`, `-codex`, `-devin`, `-gemini`, `-shared`),
+all selected. The Gemini CLI plugin is cleared, the other four are sent with **Send to Devin Cloud**, and the run card shows **Sent**.
+
+No title cards, captions, cursor overlays or shared `_kit` styling: only the real UI, eased camera moves and short cross-dissolves that cut out waiting.
+
+## Files
+
+- `capture.mjs` — drives Devin Desktop over CDP and real mouse events, records the virtual display with ffmpeg (`raw/take.mp4` + `raw/take.events.json`).
+- `edit.py` — cuts the take (`SEGS`), adds eased zoom/pan (`KEYS`), fades out, encodes with libx264 (`yuv420p`, no audio).
+- `tools/vdisplay.m` — 1920x1080 @2x virtual display so the capture is native 4K.
+- `tools/mouse.swift` — eased mouse moves and clicks. `tools/screens.swift` — prints display frames.
+
+## Run (macOS)
+
+```sh
+clang -fobjc-arc -framework Foundation -framework CoreGraphics tools/vdisplay.m -o tools/vdisplay && tools/vdisplay &
+swiftc tools/mouse.swift -o tools/mouse
+open -a Devin --args --remote-debugging-port=9335   # dark theme, window.zoomLevel 2, window on the virtual display
+# open the demo project in a Local session on Home, then:
+npm i puppeteer-core && OUT=raw/take.mp4 node capture.mjs
+python3 edit.py raw/take.mp4 cs03-bundled-plugins.mp4   # SEGS/KEYS match the logged event times
+```
+
+Demo project: a small `acme-legacy-billing` repo with `CLAUDE.md`, `.claude/skills|agents|commands`, `.mcp.json`, `AGENTS.md`,
+`.agents/skills`, `GEMINI.md`, `~/.codex/AGENTS.md`, and a `.env` with fake values only. Raw footage is not committed.
