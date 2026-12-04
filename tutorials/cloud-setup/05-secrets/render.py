@@ -207,7 +207,17 @@ def main():
     enc = subprocess.Popen(enc_cmd, stdin=subprocess.PIPE)
 
     frame_bytes = W * H * 3
-    still_target_t = 10.65  # Shows 2 selected, 3 unselected, and "Send to Devin Cloud"
+    select2_t = marks.get("select2")
+    send_click_t = marks.get("sendClick")
+    if isinstance(select2_t, (int, float)) and isinstance(send_click_t, (int, float)):
+        still_target_t = min(select2_t + 0.55, send_click_t - 0.15)
+        if still_target_t < select2_t:
+            still_target_t = (select2_t + send_click_t) / 2.0
+    elif isinstance(send_click_t, (int, float)):
+        still_target_t = send_click_t - 0.50
+    else:
+        still_target_t = 10.65
+    still_target_t = max(t_start, min(t_end - 1.0 / FPS, still_target_t))
     still_saved = False
 
     for fi in range(n_frames):
