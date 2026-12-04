@@ -203,6 +203,14 @@ def main():
     raw_dur = probe_duration(raw_mp4)
 
     has_cloud = os.path.exists(cloud_mp4) and os.path.exists(cloud_events_path)
+    if has_cloud:
+        desktop_mtime = max(os.path.getmtime(raw_mp4), os.path.getmtime(events_path))
+        cloud_mtime = min(os.path.getmtime(cloud_mp4), os.path.getmtime(cloud_events_path))
+        if cloud_mtime < desktop_mtime:
+            sys.exit(
+                "Refusing to render: cloud_raw.mp4 / cloud_events.json are older than raw.mp4 / events.json. "
+                "Re-run capture_cloud.mjs for the new Desktop take or remove stale cloud_* files."
+            )
 
     # Shot 1 (Devin Desktop): clean Frame 0 through Sent confirmation
     t1_start = 0.10
