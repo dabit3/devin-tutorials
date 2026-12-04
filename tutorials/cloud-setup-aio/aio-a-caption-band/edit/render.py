@@ -30,6 +30,7 @@ DOT_FILL = {"ghostty": "0x0b0d11", "desktop": "0x1a1a1a", "cloud": "0x131313"}
 # (source, start, end, speed, caption index, progress beat)
 SEGMENTS = json.load(open(os.path.join(os.path.dirname(__file__), "segments.json")))
 
+os.makedirs(LAYERS, exist_ok=True)
 subprocess.run([os.path.join(os.path.dirname(__file__), "gen"), LAYERS, *CAPTIONS], check=True)
 
 sources = sorted({s[0] for s in SEGMENTS})
