@@ -15,18 +15,20 @@ STILL = sys.argv[3] if len(sys.argv) > 3 else None
 W, H, FPS = 3840, 2160, 60
 
 # (output s, source s): monotone cubic -> smooth speed changes
-TIME = [(0.0, 1.6), (3.0, 4.6), (4.8, 9.0), (6.65, 31.4), (9.85, 35.3), (11.9, 37.4)]
+TIME = [(0.0, 1.8), (2.8, 4.6), (4.6, 9.0), (6.45, 31.4), (9.65, 35.3), (11.7, 37.4)]
 # (output s, centre x, centre y, zoom) in normalised frame coordinates
 CAM = [
-    (0.00, 0.52, 0.585, 1.45),
-    (2.10, 0.45, 0.625, 1.70),  # onto Test with Devin, held through the click
-    (2.45, 0.45, 0.625, 1.70),
-    (3.45, 0.60, 0.330, 1.60),  # the new cloud session's task
-    (4.70, 0.60, 0.330, 1.60),
-    (6.40, 0.50, 0.500, 1.00),  # speed through the work
-    (8.60, 0.52, 0.470, 1.12),  # the report
-    (11.9, 0.55, 0.500, 1.20),
+    (0.00, 0.375, 0.630, 3.00),  # only the Sent run card: Open, Test with Devin
+    (1.70, 0.340, 0.630, 3.40),
+    (2.25, 0.340, 0.630, 3.40),  # held through the click until the new session is on screen
+    (3.25, 0.600, 0.330, 1.60),  # the new cloud session's task
+    (4.50, 0.600, 0.330, 1.60),
+    (6.20, 0.500, 0.500, 1.00),  # speed through the work
+    (8.40, 0.520, 0.470, 1.12),  # the report
+    (11.7, 0.550, 0.500, 1.20),
 ]
+# Until the click opens the new session (source 3.83 s), keep the view below the lines above the card.
+CARD_PAGE_END, CARD_TOP = 3.9, 0.455
 FADE = 0.45
 
 tmap = PchipInterpolator([a for a, _ in TIME], [b for _, b in TIME])
@@ -60,6 +62,8 @@ for i in range(n_out):
             break
         frame, src_i = buf, src_i + 1
     cx, cy, z = cam(t)
+    if float(tmap(t)) < CARD_PAGE_END:
+        assert cy - 0.5 / z >= CARD_TOP, (t, cy, z)
     vw, vh = W / z, H / z
     x0 = min(max(cx * W - vw / 2, 0), W - vw)
     y0 = min(max(cy * H - vh / 2, 0), H - vh)

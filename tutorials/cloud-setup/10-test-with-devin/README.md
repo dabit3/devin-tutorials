@@ -1,6 +1,6 @@
 # 10 · Test with Devin
 
-A 12 s silent 4K60 clip. On the Cloud setup run card, the pointer clicks **Test with Devin**. A new cloud session starts for `thequantexplorer/acme-ledger-service`. It checks each item that the run sent and reports `2 of 2 items work` (plugin `cs10-ledger-claude`, secret `CS10_LEDGER_API_KEY`).
+An 11.7 s silent 4K60 clip. Framed tightly on the Sent Cloud setup run card, the pointer clicks **Test with Devin**. A new cloud session starts for `thequantexplorer/acme-ledger-service`. It checks each item that the run sent and reports `2 of 2 items work` (plugin `cs10-ledger-claude`, secret `CS10_LEDGER_API_KEY`).
 
 Real Devin Desktop 3.16.16 footage in dark mode, recorded in one take. The edit changes only playback speed (fast through the wait) and moves an eased crop camera. Nothing is drawn on top of the footage.
 
