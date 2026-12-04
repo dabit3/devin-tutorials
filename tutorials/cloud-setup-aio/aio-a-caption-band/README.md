@@ -43,8 +43,8 @@ Gotchas:
 ```bash
 cd edit
 swiftc -O gen.swift -o gen                       # renders canvas, mask, border, subtitle and progress layers
-python3 render.py ../raw layers aio-a-caption-band.mp4
-python3 render.py ../raw layers aio-a-caption-band.mp4 --still 33.5 still.png   # full-frame still
+python3 render.py ../capture/raw layers aio-a-caption-band.mp4
+python3 render.py ../capture/raw layers aio-a-caption-band.mp4 --still 33.5 still.png   # full-frame still
 ```
 
 `segments.json` lists `[source, start, end, speed, caption, beat]`; captions are in `render.py`.
