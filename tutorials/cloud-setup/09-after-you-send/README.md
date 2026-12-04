@@ -1,11 +1,19 @@
 # Cloud setup 09: after you send
 
-15 s, 3840x2160, 60 fps, H.264, silent. Real Devin Desktop 3.16 footage (dark theme) of the step after
-**Send to Devin Cloud**: the Cloud setup run card shows **Sent**, **Open** lists each item with its result
-(**Created**, **Updated**), and the same run is listed under **Customize > Cloud Setup**.
+24 s, 3840x2160, 60 fps, H.264, silent. Real footage (dark theme) of what happens after
+**Send to Devin Cloud**. In Devin Desktop 3.16, the Cloud setup run card shows **Sent** and **Open** lists
+each item as **Created**. Then the Devin web app shows where each item now lives:
 
-The look: one fixed full-frame shot of the app, made readable by the app's own UI zoom. There is no
-zoom, crop or pan in the edit. No captions, cursors or overlays are added; the pointer is the real macOS
+| Item | Where in Devin Cloud |
+| --- | --- |
+| Plugin `cs09-payments-kit` (MCP `cs09-invoice-docs`, skill `cs09-reviewer`) | Customize > Plugins |
+| Secret `CS09_WEBHOOK_SECRET` (fake value) | Settings > Secrets (Myself) |
+| Memory `cs09-release-checklist.md` | Customize > Memory |
+| Blueprint sent with `/cloud-setup blueprint` | Settings > Environment > Blueprints: Building snapshot, then Last built |
+
+The look: hard cuts between fixed full-frame shots. Desktop is made readable by its own UI zoom; the
+web app runs in Chrome kiosk mode (no browser chrome) with 175% page zoom. There is no zoom, crop or pan
+in the edit. No captions, cursors or overlays are added; the pointer is the real macOS
 pointer. Static stretches are only sped up; UI is never drawn, moved or composited.
 
 | File | What it does |
@@ -15,10 +23,12 @@ pointer. Static stretches are only sped up; UI is never drawn, moved or composit
 | `mouse.m` | Real, eased pointer moves, clicks and scrolls (CGEvent). |
 | `go.mjs` | Finds a Devin Desktop element over CDP (`--remote-debugging-port=9335`) and moves/clicks the real pointer onto it. |
 | `rec.sh` | ffmpeg avfoundation capture of the virtual display, 60 fps, with the pointer. |
-| `capture.sh` | The one take: Open -> scroll the results -> Back to cloud setup -> click the run again. |
-| `edit.py` | Trims and speeds up static stretches with ffmpeg, adds a short fade out, writes the final MP4. |
+| `web.mjs` | Opens each web app page (plugin, secret, memory, blueprint) in the kiosk Chrome over CDP (port 29230). |
+| `capture.sh` | The takes: blueprint build until it finishes, the three web pages, then Desktop: Open -> scroll the results. |
+| `edit.py` | Trims, speeds up and hard-cuts the takes with ffmpeg, adds a short fade out, writes the final MP4. |
 
 Run: `./setup-demo.sh`; so the Blueprint card gets a draft, set `~/.config/devin/config.json` to
-`{"version":1,"agent":{"subagent_model":"swe-2-high"}}`. Then run `/cloud-setup` in a local session on the project, send every card,
-hide the side panel, then `./capture.sh && python3 edit.py ~/cs09raw cs09-after-you-send.mp4`.
+`{"version":1,"agent":{"subagent_model":"swe-2-high"}}`. Use fresh names so nothing is already in Devin: add a new MCP, secret and memory note, run `/cloud-setup`
+in a local session, rename the bundled plugin, send the new items, and hide the side panel. Then
+`./capture.sh && python3 edit.py ~/cs09raw/t6 cs09-after-you-send.mp4` (it prompts you to send the blueprint).
 The raw take is not committed.

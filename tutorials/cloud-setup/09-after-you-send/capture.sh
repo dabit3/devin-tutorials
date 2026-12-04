@@ -1,20 +1,36 @@
 #!/bin/bash
-# Records the one take used by edit.py. Before running:
-#   - setup-demo.sh ran, Devin Desktop (dark) is open full screen on the 4K virtual display (vdisplay)
-#     with --remote-debugging-port=9335 and its UI zoom raised (zoom factor 1.728), the side panel hidden.
-#   - /cloud-setup was sent in a local session on ~/repos/acme-legacy-billing and every card was sent,
-#     so the chat ends with the Cloud setup run card showing Sent.
+# Records the takes used by edit.py into $RAW: desk.mov (Devin Desktop), web.mov (plugin, secret, memory)
+# and env.mov + env2.mov (blueprint build, cut when the build finishes). Before running:
+#   - setup-demo.sh ran; Devin Desktop (dark) is full screen on the 4K virtual display (vdisplay) with
+#     --remote-debugging-port=9335, UI zoom 1.728 and the side panel hidden.
+#   - Google Chrome is full screen on the same display in kiosk mode, dark, page zoom 175%, signed in to
+#     app.devin.ai: --kiosk --force-dark-mode --remote-debugging-port=29230 --user-data-dir=~/chrome-cs09
+#   - In a local session on ~/repos/acme-legacy-billing, /cloud-setup sent Bundled plugins (renamed
+#     cs09-payments-kit), Secrets (CS09_WEBHOOK_SECRET) and Memory (cs09-release-checklist), and the chat
+#     is scrolled so those cards and their Sent run card are in view.
 # Every click and scroll is a real, eased macOS pointer event (mouse.m); nothing is drawn on top of the footage.
 set -e
-cd "$(dirname "$0")"; RAW=${RAW:-~/cs09raw}; mkdir -p "$RAW"
+cd "$(dirname "$0")"; RAW=${RAW:-~/cs09raw/t6}; mkdir -p "$RAW"
 clang -fobjc-arc -framework Foundation -framework ApplicationServices mouse.m -o /tmp/mouse
+stop() { pkill -INT -f avfoundation || true; sleep 2; }
+build() { node web.mjs probe | grep -o 'Building snapshot\|Last built' | head -1; }
 
-# Open -> per-item results -> Back to cloud setup (Customize > Cloud Setup) -> click the run again
-/tmp/mouse move 800 600 0.2   # pointer starts off the recorded display
-VD=1 ./rec.sh "$RAW/take.mov" & sleep 2.5
+# 1. Blueprint: send it, then film the environment page until the build finishes.
+osascript -e 'tell application "Devin" to activate'
+read -p "Send '/cloud-setup blueprint' in Devin Desktop and click Send to Devin Cloud, then press Enter "
+osascript -e 'tell application "Google Chrome" to activate'; node web.mjs env
+VD=1 ./rec.sh "$RAW/env.mov" &
+until [ "$(build)" != "Building snapshot" ]; do sleep 10; done; stop
+VD=1 ./rec.sh "$RAW/env2.mov" & sleep 5; stop
+
+# 2. Web app: each item where it now lives in Devin Cloud.
+node web.mjs plugin
+VD=1 ./rec.sh "$RAW/web.mov" & sleep 4
+node web.mjs secrets; sleep 4
+node web.mjs memory; sleep 4; stop
+
+# 3. Desktop: open the run from its card and scroll the per-item results.
+osascript -e 'tell application "Devin" to activate'; /tmp/mouse move 2900 1500 0.2
+VD=1 ./rec.sh "$RAW/desk.mov" & sleep 2.5
 node go.mjs click "Open" 0 1.1; sleep 3.5
-/tmp/mouse move 2500 1000 0.6; /tmp/mouse scroll 320 1.0; sleep 2
-/tmp/mouse scroll -320 0.8; sleep 0.6
-node go.mjs click "Back to cloud setup" 0 1.0; sleep 2.5
-node go.mjs click "thequantexplorer/acme-legacy-billing" 0 1.0; sleep 3.5
-pkill -INT -f avfoundation || true; sleep 2
+/tmp/mouse move 2500 1000 0.6; /tmp/mouse scroll 320 1.0; sleep 2.5; stop
