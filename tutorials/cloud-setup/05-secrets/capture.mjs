@@ -6,6 +6,7 @@
 //   OUT_DIR=/tmp/cs05_work node capture.mjs
 
 import { spawn } from 'child_process';
+import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -33,15 +34,19 @@ if (process.env.OUT_DIR) {
   }
 }
 
+const runId = crypto.randomUUID();
 const RAW_MP4 = path.join(OUT_DIR, 'raw.mp4');
-const TMP_RAW_MP4 = path.join(OUT_DIR, `raw.${process.pid}.tmp.mp4`);
+const TMP_RAW_MP4 = path.join(OUT_DIR, `raw.${runId}.tmp.mp4`);
 const EVENTS_JSON = path.join(OUT_DIR, 'events.json');
-const TMP_EVENTS_JSON = path.join(OUT_DIR, `events.${process.pid}.tmp.json`);
+const TMP_EVENTS_JSON = path.join(OUT_DIR, `events.${runId}.tmp.json`);
 
 let activeFfmpeg = null;
+const createdTempFiles = new Set();
 const cleanupTempFiles = () => {
-  fs.rmSync(TMP_RAW_MP4, { force: true });
-  fs.rmSync(TMP_EVENTS_JSON, { force: true });
+  for (const p of createdTempFiles) {
+    fs.rmSync(p, { force: true });
+  }
+  createdTempFiles.clear();
 };
 process.on('exit', cleanupTempFiles);
 for (const sig of ['SIGINT', 'SIGTERM']) {
@@ -190,6 +195,7 @@ const ffArgs = [
 
 // Exclusively create temp recording file (mode 0600, no symlink follow, preserves prior raw.mp4 on failure)
 fs.closeSync(fs.openSync(TMP_RAW_MP4, fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_WRONLY, 0o600));
+createdTempFiles.add(TMP_RAW_MP4);
 fs.chmodSync(TMP_RAW_MP4, 0o600);
 
 console.log('Starting ffmpeg capture ->', TMP_RAW_MP4);
@@ -375,6 +381,7 @@ await new Promise(resolve => ff.on('close', resolve));
 activeFfmpeg = null;
 
 const evFd = fs.openSync(TMP_EVENTS_JSON, fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_WRONLY, 0o600);
+createdTempFiles.add(TMP_EVENTS_JSON);
 try {
   fs.writeFileSync(evFd, JSON.stringify(events, null, 2));
 } finally {
@@ -383,7 +390,9 @@ try {
 fs.chmodSync(TMP_EVENTS_JSON, 0o600);
 
 fs.renameSync(TMP_RAW_MP4, RAW_MP4);
+createdTempFiles.delete(TMP_RAW_MP4);
 fs.renameSync(TMP_EVENTS_JSON, EVENTS_JSON);
+createdTempFiles.delete(TMP_EVENTS_JSON);
 console.log('Saved:', RAW_MP4, EVENTS_JSON);
 console.log('Marks:', events.marks);
 ws.close();
