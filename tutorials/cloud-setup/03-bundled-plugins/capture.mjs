@@ -19,6 +19,7 @@ const find = fn => p.evaluate(fn);
 const go = async (pt, dur = 0.7) => { mouse('move', OX + pt.x * K, OY + pt.y * K, dur); };
 const click = async (pt, name, dur = 0.7, k = K) => { mouse('move', OX + pt.x * k, OY + pt.y * k, dur); await sleep(260); log(name, { css: pt }); mouse('click', OX + pt.x * k, OY + pt.y * k); };
 const center = (pg, sel, txt) => pg.evaluate((sel, txt) => { const e = [...document.querySelectorAll(sel)].find(e => e.checkVisibility() && (!txt || e.textContent.trim() === txt)); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, sel, txt);
+execFileSync('osascript', ['-e', 'tell application "Devin" to activate']); await sleep(1500); // back from Ghostty's space
 mouse('move', 800, 600, 0.05);
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 const ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'avfoundation', '-capture_cursor', '1', '-framerate', '60', '-pixel_format', 'nv12', '-i', `${DEV}:none`, '-c:v', 'h264_videotoolbox', '-b:v', '70M', '-g', '60', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
