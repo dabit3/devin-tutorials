@@ -19,4 +19,4 @@ All footage comes from one real take with no mock-ups or splices. The edit only 
    ./cs02-record.sh take.mp4 &   # stop with: kill -INT %1
    node cs02-take.mjs beats.json
    ```
-4. Run `python3 cs02-edit.py take.mp4 cs02-the-scan.mp4`. The source times in `TIME` match the take's beats (typing starts at about 6.8 s), so shift them if a new take has different timing.
+4. Run `python3 cs02-edit.py take.mp4 cs02-the-scan.mp4`. The source times in `TIME` match the take's beats (typing starts at about 6.8 s); the render stops with an error if the take is shorter than `TIME`, so shift them if a new take has different timing.

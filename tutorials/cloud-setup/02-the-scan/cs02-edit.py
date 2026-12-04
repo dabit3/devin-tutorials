@@ -10,7 +10,6 @@ from PIL import Image, ImageDraw, ImageFont
 SRC, OUT = sys.argv[1], sys.argv[2]
 W, H, FPS = 3840, 2160, 60
 U = W / 1024  # keyframes below are in a 1024x576 reference frame
-SRC_START = 6.0
 
 # output time -> source time (piecewise linear; 0.5x while the scan line is up)
 TIME = [(0.0, 6.4), (2.5, 8.9), (3.6, 9.45), (6.65, 12.5), (9.75, 15.6), (11.75, 17.6)]
@@ -28,6 +27,7 @@ CAM = [
     (11.75, 512, 288, 1.00),
 ]
 DUR = TIME[-1][0]
+SRC_START = TIME[0][1]
 TEXT = "Reads only. Nothing leaves until you click Send to Devin Cloud."
 
 def ease(u):
@@ -73,7 +73,7 @@ for n in range(int(round(DUR * FPS))):
     while idx < want:
         buf = dec.stdout.read(fb)
         if len(buf) < fb:
-            break
+            sys.exit(f"take ends before source time {lin(TIME, t):.2f}s; adjust TIME")
         frame, idx = np.frombuffer(buf, np.uint8).reshape(H, W, 3), idx + 1
     cx, cy, z = cam(t)
     cw, ch = W / z, H / z
