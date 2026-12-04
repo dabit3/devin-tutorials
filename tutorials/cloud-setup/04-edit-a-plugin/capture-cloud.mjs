@@ -112,12 +112,15 @@ function startRecorder() {
   let exitSignal = null;
 
   const exitPromise = new Promise((resolve) => {
-    proc.on("exit", (code, signal) => {
+    const done = (code, signal) => {
+      if (exited) return;
       exited = true;
       exitCode = code;
       exitSignal = signal;
       resolve({ code, signal });
-    });
+    };
+    proc.on("exit", (code, signal) => done(code, signal));
+    proc.on("error", () => done(-1, null));
   });
 
   const ready = new Promise((resolve, reject) => {
