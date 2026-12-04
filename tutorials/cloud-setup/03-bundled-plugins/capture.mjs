@@ -1,11 +1,15 @@
-// One real take of /cloud-setup -> Bundled plugins -> leave Gemini CLI out -> Send to Devin Cloud.
+// One real take of /cloud-setup -> Bundled plugins -> leave Gemini CLI out -> Send to Devin Cloud,
+// then the Devin web app (kiosk Chrome on the same display) -> Plugins -> search the repo -> open the Claude Code plugin.
 // Records the 4K virtual display with ffmpeg and logs event times to raw/take.events.json (edit.py cuts on them).
 import { spawn, execFileSync } from 'child_process'; import fs from 'fs'; import path from 'path';
 import puppeteer from 'puppeteer-core';
-const OX = 1600, OY = 0, K = 1.44, DEV = +(process.env.DEV || 1), OUT = process.env.OUT || 'raw/take.mp4';
+const OX = 1600, OY = 0, K = 1.44, WK = 1.5, DEV = +(process.env.DEV || 1), OUT = process.env.OUT || 'raw/take.mp4';
+const WEB = process.env.WEB || 'http://127.0.0.1:29230', WEB_PID = process.env.WEB_PID, ORG = process.env.ORG || 'thequantexplorer', REPO = process.env.REPO || 'fairshare';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9335', defaultViewport: null });
 const p = (await b.pages()).find(p => p.url().includes('workbench'));
+const wb = await puppeteer.connect({ browserURL: WEB, defaultViewport: null });
+const w = (await wb.pages()).find(p => p.url().startsWith('https://app.devin.ai'));
 const mouse = (...a) => execFileSync('tools/mouse', a.map(String));
 const ev = []; let t0;
 const log = (name, extra = {}) => { const e = { name, t: (Date.now() - t0) / 1000, ...extra }; ev.push(e); console.log(JSON.stringify(e)); };
@@ -13,7 +17,8 @@ const text = () => p.evaluate(() => document.body.innerText);
 const until = async (ms, f) => { const s = Date.now(); while (Date.now() - s < ms) { if (await f()) return true; await sleep(250); } return false; };
 const find = fn => p.evaluate(fn);
 const go = async (pt, dur = 0.7) => { mouse('move', OX + pt.x * K, OY + pt.y * K, dur); };
-const click = async (pt, name, dur = 0.7) => { await go(pt, dur); await sleep(260); log(name, { css: pt }); mouse('click', OX + pt.x * K, OY + pt.y * K); };
+const click = async (pt, name, dur = 0.7, k = K) => { mouse('move', OX + pt.x * k, OY + pt.y * k, dur); await sleep(260); log(name, { css: pt }); mouse('click', OX + pt.x * k, OY + pt.y * k); };
+const center = (pg, sel, txt) => pg.evaluate((sel, txt) => { const e = [...document.querySelectorAll(sel)].find(e => e.checkVisibility() && (!txt || e.textContent.trim() === txt)); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, sel, txt);
 mouse('move', 800, 600, 0.05);
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 const ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'avfoundation', '-capture_cursor', '1', '-framerate', '60', '-pixel_format', 'nv12', '-i', `${DEV}:none`, '-c:v', 'h264_videotoolbox', '-b:v', '70M', '-g', '60', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
@@ -37,8 +42,19 @@ const send = await find(() => { const e = [...document.querySelectorAll('button'
 if (send.y > 740) throw new Error('send offscreen ' + JSON.stringify(send));
 await click(send, 'send', 1.0);
 await until(180000, async () => /Sent|Partially failed|Sending failed/.test((await text()).replace(/Send to Devin Cloud/g, ''))); log('result');
-await sleep(800); await go({ x: send.x - 120, y: send.y - 260 }, 1.2); await sleep(3500); log('end');
+const plugins = w.goto(`https://app.devin.ai/org/${ORG}/customize?tab=plugins`, { waitUntil: 'networkidle2', timeout: 60000 }).catch(() => {});
+await sleep(800); await go({ x: send.x - 120, y: send.y - 260 }, 1.2); await sleep(2600); await plugins; log('desk_end');
+// hard cut target: the web app, already loaded, brought to the front of the same display
+execFileSync('osascript', ['-e', `tell application "System Events" to set frontmost of (first process whose unix id is ${WEB_PID}) to true`]);
+mouse('move', OX + 1100 * WK, OY + 560 * WK, 0.05); await sleep(2500); log('web');
+await click(await center(w, 'button[aria-label="Search plugins"]'), 'search', 0.9, WK); await sleep(450);
+for (const ch of REPO) { await w.keyboard.sendCharacter(ch); await sleep(70); } log('typed');
+await until(10000, () => w.evaluate(r => [...document.querySelectorAll('*')].filter(e => e.checkVisibility() && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.includes(r))).length >= 4, REPO)); await sleep(1800);
+const row = await w.evaluate(() => { const e = [...document.querySelectorAll('*')].find(e => e.checkVisibility() && [...e.childNodes].some(n => n.nodeType === 3 && /-claude$/.test(n.textContent.trim()))); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+await click(row, 'detail', 1.0, WK);
+await until(10000, () => w.evaluate(() => [...document.querySelectorAll('[role=dialog]')].some(d => /^local-.*-claude/.test(d.innerText) && /MCP/i.test(d.innerText))));
+await sleep(500); mouse('move', OX + 1180 * WK, OY + 640 * WK, 1.0); await sleep(3500); log('end');
 ff.stdin.write('q'); await new Promise(r => ff.on('exit', r));
 fs.writeFileSync(OUT.replace(/\.mp4$/, '.events.json'), JSON.stringify(ev, null, 1));
-fs.writeFileSync(OUT.replace(/\.mp4$/, '.after.txt'), await text());
-b.disconnect();
+fs.writeFileSync(OUT.replace(/\.mp4$/, '.after.txt'), await text() + '\n=====\n' + await w.evaluate(() => document.body.innerText));
+b.disconnect(); wb.disconnect();
