@@ -40,8 +40,24 @@ function ensureGhosttyConfig() {
   fs.writeFileSync(path.join(cfgDir, "config"), cfg);
 }
 
+const REQUIRED_HOME_PATHS = [
+  ".claude/skills",
+  ".claude/rules",
+  ".codex/skills",
+  ".claude/skills/cs04e-api-review/SKILL.md",
+  ".claude/rules/cs04e-idempotency.md",
+];
+
+function verifyDemoFiles() {
+  const missing = REQUIRED_HOME_PATHS.filter((rel) => !fs.existsSync(path.join(os.homedir(), rel)));
+  if (missing.length > 0) {
+    throw new Error(`Missing required local demo files under ~: ${missing.join(", ")}`);
+  }
+}
+
 function writeDemoScript() {
   const script = `#!/bin/zsh
+set -e
 cd ~
 clear
 printf '\\e[38;5;244m~\\e[0m \\e[38;5;75m$\\e[0m '
@@ -150,6 +166,7 @@ function startRecorder() {
 }
 
 async function main() {
+  verifyDemoFiles();
   for (const f of [READY_FILE, START_FILE, DONE_FILE]) {
     if (fs.existsSync(f)) fs.unlinkSync(f);
   }
@@ -195,6 +212,9 @@ async function main() {
 
     for (let i = 0; i < 150 && !fs.existsSync(DONE_FILE); i++) {
       await sleep(100);
+    }
+    if (!fs.existsSync(DONE_FILE)) {
+      throw new Error("Ghostty demo script did not finish cleanly before timeout.");
     }
     // Hold cleanly on the final terminal state so ffmpeg flushes all frames
     await sleep(2600);
