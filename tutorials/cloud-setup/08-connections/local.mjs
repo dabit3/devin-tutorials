@@ -9,6 +9,7 @@ const log = []; let T0 = 0; const mark = n => { log.push({ n, t: (Date.now() - T
 const type = async cmd => { for (const ch of cmd) { osa(`keystroke "${ch.replace(/["\\]/g, '\\$&')}"`); await sleep(25); } };
 const enter = () => osa('key code 36');
 
+try { execFileSync('jq', ['--version']); } catch { console.log('jq is not installed'); process.exit(1); }
 if (process.env.MOUSE) execFileSync(process.env.MOUSE, ['move', 1500, 540, 300]); // pointer parked off the captured display
 osa('keystroke "l" using control down'); await sleep(800);
 const ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'avfoundation', '-capture_cursor', '0', '-framerate', '60', '-pixel_format', 'nv12', '-i', `${process.env.SCREEN || '1'}:none`,
