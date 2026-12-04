@@ -1,30 +1,23 @@
 #!/usr/bin/env python3
 """
 Fresh, minimal 4K 60fps post-production renderer for Cloud Setup Tutorial 05: Secrets.
-Reads raw.mp4 + events.json from capture.mjs, applies smooth eased camera zooms/pans,
-composites a clean vector-crisp cursor with subtle click ripples, and encodes a silent
-3840x2160 60fps H.264 MP4 + a full-frame 4K PNG still.
+Reads raw.mp4 + events.json from capture.mjs, keeps one fixed full-screen 16:9 framing
+(zero digital zoom, crop, or pan), composites a clean vector-crisp cursor with subtle
+click ripples, and encodes a silent 3840x2160 60fps H.264 MP4 + a full-frame 4K PNG still.
 
 Usage:
   python3 render.py /tmp/cs05_work /tmp/cs05_work/05-secrets.mp4 /tmp/cs05_work/05-secrets-still.png
 """
 
 import json
-import math
 import os
 import subprocess
 import sys
-import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 W, H = 3840, 2160
 FPS = 60
 SYNC_OFFSET = 0.65  # avfoundation buffer lead relative to capture.mjs t0
-
-
-def ease_in_out_cubic(u: float) -> float:
-    u = max(0.0, min(1.0, u))
-    return 4 * u * u * u if u < 0.5 else 1 - pow(-2 * u + 2, 3) / 2
 
 
 def ease_out_cubic(u: float) -> float:
@@ -71,23 +64,6 @@ def build_cursor_sprite(scale: float = 1.0) -> tuple[Image.Image, tuple[int, int
     return out, (ox // 2, oy // 2)
 
 
-def sample_camera(t: float, keyframes: list[tuple[float, float, float, float]]) -> tuple[float, float, float]:
-    """Interpolate (scale, cx, cy) across keyframes [(t, scale, cx, cy), ...]."""
-    if t <= keyframes[0][0]:
-        return keyframes[0][1], keyframes[0][2], keyframes[0][3]
-    for i in range(len(keyframes) - 1):
-        t0, s0, x0, y0 = keyframes[i]
-        t1, s1, x1, y1 = keyframes[i + 1]
-        if t <= t1:
-            u = ease_in_out_cubic((t - t0) / max(1e-6, t1 - t0))
-            return (
-                s0 + (s1 - s0) * u,
-                x0 + (x1 - x0) * u,
-                y0 + (y1 - y0) * u,
-            )
-    return keyframes[-1][1], keyframes[-1][2], keyframes[-1][3]
-
-
 def sample_cursor(t: float, samples: list[dict], appear_t: float, disappear_t: float):
     """Return (x, y, alpha) in 4K raw coordinates, or None if hidden."""
     if not samples or t < appear_t or t > disappear_t + 0.35:
@@ -117,15 +93,6 @@ def sample_cursor(t: float, samples: list[dict], appear_t: float, disappear_t: f
     return a["x"] + (b["x"] - a["x"]) * u, a["y"] + (b["y"] - a["y"]) * u, alpha
 
 
-def clamp_crop(scale: float, cx: float, cy: float) -> tuple[float, float, float, float]:
-    """Return (x0, y0, x1, y1) crop box in 3840x2160 clamped inside the frame."""
-    cw = W / scale
-    ch = H / scale
-    x0 = max(0.0, min(W - cw, cx - cw / 2.0))
-    y0 = max(0.0, min(H - ch, cy - ch / 2.0))
-    return x0, y0, x0 + cw, y0 + ch
-
-
 def main():
     if len(sys.argv) < 4:
         print("Usage: render.py <work_dir> <out_mp4> <out_still_png>")
@@ -149,39 +116,17 @@ def main():
     raw_dur = float(dur_str)
 
     # Trim final duration: start at clean frame 0 (0.10s into raw to skip any initial VFR settle)
-    # and end 1.6s after sendConfirmed so the video is tight (~14.5s) and never static >1.5s
+    # and end 1.65s after sendConfirmed so the video stays tight (~14.5s) with fixed full-screen framing
     t_start = 0.10
     t_end = min(raw_dur - 0.15, (marks.get("sendConfirmed") or 13.2) + 1.65)
     out_dur = t_end - t_start
     n_frames = int(round(out_dur * FPS))
     print(f"Rendering {n_frames} frames ({out_dur:.2f}s @ {FPS}fps) from [{t_start:.2f}s .. {t_end:.2f}s]")
 
-    # Smooth eased camera keyframes in raw video time: (t, scale, center_x, center_y)
-    # Every beat smoothly guides the eye onto the one thing that matters:
-    #   1. Clean full frame -> zoom into Secrets panel grouped by .env & .env.local (all unselected)
-    #   2. Push into secret detail + Value field & eye icon as fake value reveals
-    #   3. Return to list framing both checkboxes and bottom bar as 2 of 5 are selected
-    #   4. Gentle move to "Send to Devin Cloud" -> ease to left chat showing "Secrets · Sent" + "Cloud setup run · Sent"
-    keyframes = [
-        (0.00, 1.00, 1920, 1080),
-        (0.75, 1.00, 1920, 1080),
-        (1.90, 1.38, 2880, 760),
-        (2.55, 1.38, 2880, 760),
-        (3.45, 1.62, 2880, 760),
-        (4.45, 1.65, 2860, 770),
-        (6.05, 1.58, 2860, 760),
-        (7.45, 1.20, 2900, 1260),
-        (9.95, 1.20, 2900, 1260),
-        (11.35, 1.38, 3100, 1520),
-        (12.05, 1.44, 3100, 1520),
-        (13.15, 1.24, 1240, 680),
-        (16.00, 1.20, 1240, 680),
-    ]
-
     appear_t = marks["cursorAppear"]
     disappear_t = marks["sendClick"] + 0.35
 
-    cursor_img, (hot_x, hot_y) = build_cursor_sprite(scale=1.05)
+    cursor_img, (hot_x, hot_y) = build_cursor_sprite(scale=1.15)
 
     # Decode raw.mp4 as exact 60fps CFR stream starting at t_start
     dec_cmd = [
@@ -253,13 +198,7 @@ def main():
                 overlay.alpha_composite(spr, (int(round(cx_p - hot_x)), int(round(cy_p - hot_y))))
             img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
 
-        # 2. Apply smooth eased camera zoom & pan
-        scale, cam_x, cam_y = sample_camera(t, keyframes)
-        if scale > 1.0005:
-            x0, y0, x1, y1 = clamp_crop(scale, cam_x, cam_y)
-            img = img.crop((x0, y0, x1, y1)).resize((W, H), Image.Resampling.BICUBIC)
-
-        # Save one representative full-frame 4K PNG still
+        # Save one representative full-frame 4K PNG still (fixed 1:1 full-screen framing)
         if not still_saved and t >= still_target_t:
             img.save(out_still, "PNG", optimize=True)
             still_saved = True
@@ -267,7 +206,7 @@ def main():
 
         enc.stdin.write(img.tobytes())
         if fi % 120 == 0:
-            print(f"  frame {fi}/{n_frames} (t={t:.2f}s, scale={scale:.2f})")
+            print(f"  frame {fi}/{n_frames} (t={t:.2f}s)")
 
     dec.stdout.close()
     dec.wait()

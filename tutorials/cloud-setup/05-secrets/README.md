@@ -8,8 +8,8 @@ Short, silent 4K 60fps dark-mode tutorial demonstrating the `/cloud-setup` **Sec
 
 ## Files
 
-- `capture.mjs` — Drives the real Devin Desktop `/cloud-setup secrets` UI over CDP (`port 9335`) on a 3840x2160 HiDPI macOS virtual display, capturing native 4K 60fps footage via `avfoundation` and logging exact cursor/click timestamps.
-- `render.py` — Applies smooth eased camera zooms/pans, composites a minimal monochrome 4K cursor with subtle click ripples, and encodes the silent `3840x2160` 60fps H.264 MP4 and a full-frame PNG still.
+- `capture.mjs` — Drives the real Devin Desktop `/cloud-setup secrets` UI over CDP (`port 9335`) in fullscreen dark mode (`window.zoomLevel: 2`) on a 3840x2160 HiDPI macOS virtual display, capturing native 4K 60fps footage via `avfoundation` and logging exact cursor/click timestamps.
+- `render.py` — Keeps one fixed full-screen 16:9 framing (zero digital zoom, crop, or pan), composites a minimal monochrome 4K cursor with subtle click ripples, and encodes the silent `3840x2160` 60fps H.264 MP4 and a full-frame PNG still.
 
 ## Demo Fixture (Fake Values Only)
 
@@ -33,7 +33,7 @@ If your demo project uses different fake secret names, `capture.mjs` automatical
 ## Reproducing
 
 ```bash
-# 1. Capture raw 4K 60fps take from Devin Desktop (dark mode, zoomLevel 1.5)
+# 1. Capture raw 4K 60fps take from Devin Desktop (dark mode, fullscreen, window.zoomLevel 2)
 OUT_DIR=/tmp/cs05_work node capture.mjs
 
 # 2. Render final silent 4K 60fps MP4 + full-frame PNG still

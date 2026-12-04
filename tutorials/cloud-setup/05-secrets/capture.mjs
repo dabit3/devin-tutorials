@@ -321,7 +321,7 @@ events.boxes.valInput = to4k(valInput);
 
 events.marks.revealClick = await clickBox(eyeBtn, 560, 260, 1450, 'reveal_eye');
 
-const backBtn = await getBoxByLabel('Back', 700);
+const backBtn = await getBoxByLabel('Back', Math.round(dims.w * 0.45));
 if (!backBtn) throw new Error('Back button not found');
 events.boxes.backBtn = to4k(backBtn);
 events.marks.backClick = await clickBox(backBtn, 460, 160, 550, 'back_to_list');
