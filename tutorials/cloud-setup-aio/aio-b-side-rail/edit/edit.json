@@ -1,28 +1,30 @@
 {
   "takes": "~/aio/takes",
-  "title": "Move your local setup to Devin Cloud",
+  "title": "Your whole project, in Devin Cloud",
   "items": [
-    "Local setup",
+    "Your project",
     "Scan",
-    "Send",
-    "In Devin Cloud",
+    "Send it all",
+    "Codebase",
+    "Secrets",
+    "Plugins",
     "Checked"
   ],
   "segments": [
     {
-      "src": "local2.mp4",
+      "src": "local3.mp4",
       "in": 0.9,
-      "out": 7.4,
+      "out": 4.6,
       "speed": 1.25,
       "cue": [
         0,
-        "Your coding agent's setup on your laptop: the repo, a skill, rules, an MCP server and secrets"
+        "Your project on your laptop: the codebase, its secrets, and your agent's skills, rules and MCPs"
       ]
     },
     {
-      "src": "local2.mp4",
-      "in": 7.4,
-      "out": 9.4
+      "src": "local3.mp4",
+      "in": 4.6,
+      "out": 8.6
     },
     {
       "src": "desktop2.mp4",
@@ -31,7 +33,7 @@
       "speed": 2,
       "cue": [
         1,
-        "In Devin Desktop, one command scans it all"
+        "In Devin Desktop, one command scans the whole project"
       ]
     },
     {
@@ -40,7 +42,7 @@
       "out": 38.6,
       "cue": [
         1,
-        "It finds the plugin, the secrets and the repo's setup"
+        "It finds the plugins, the secrets and how to set up the codebase"
       ]
     },
     {
@@ -49,7 +51,7 @@
       "out": 57.0,
       "cue": [
         2,
-        "Send the plugin: its skill, rules and MCP server"
+        "Send your agent's skills, rules and MCPs"
       ]
     },
     {
@@ -58,7 +60,7 @@
       "out": 76.0,
       "cue": [
         2,
-        "Pick the secrets. Only their names are shown"
+        "Send the secrets. Their values stay hidden"
       ]
     },
     {
@@ -72,7 +74,7 @@
       "out": 110.5,
       "cue": [
         2,
-        "Devin drafts the steps to set up the repo"
+        "Send the codebase with the steps to set it up"
       ]
     },
     {
@@ -87,7 +89,7 @@
       "out": 115.5,
       "cue": [
         2,
-        "Everything is sent to Devin Cloud"
+        "The whole project goes to Devin Cloud in one pass"
       ]
     },
     {
@@ -96,25 +98,7 @@
       "out": 4.8,
       "cue": [
         3,
-        "It's all there, ready for every new session"
-      ]
-    },
-    {
-      "src": "w2_plugin.mp4",
-      "in": 0.3,
-      "out": 4.3,
-      "cue": [
-        3,
-        "The plugin, with its MCP server, skill and rules"
-      ]
-    },
-    {
-      "src": "w2_secrets.mp4",
-      "in": 0.3,
-      "out": 3.8,
-      "cue": [
-        3,
-        "The secrets, with values hidden"
+        "Your codebase is in Devin Cloud, with everything it needs"
       ]
     },
     {
@@ -123,7 +107,25 @@
       "out": 4.3,
       "cue": [
         3,
-        "The steps that set up the repo"
+        "Devin Cloud knows how to set it up and run its tests"
+      ]
+    },
+    {
+      "src": "w2_secrets.mp4",
+      "in": 0.3,
+      "out": 3.8,
+      "cue": [
+        4,
+        "Your secrets are there, with values hidden"
+      ]
+    },
+    {
+      "src": "w2_plugin.mp4",
+      "in": 0.3,
+      "out": 4.3,
+      "cue": [
+        5,
+        "Your agent's skills, rules and MCPs are there too"
       ]
     },
     {
@@ -131,8 +133,8 @@
       "in": 1.5,
       "out": 5.0,
       "cue": [
-        4,
-        "Test with Devin starts a cloud session"
+        6,
+        "Test with Devin opens the project in a cloud session"
       ]
     },
     {
@@ -140,8 +142,8 @@
       "in": 0.3,
       "out": 6.8,
       "cue": [
-        4,
-        "Devin checks it all works in the cloud"
+        6,
+        "Devin checks the whole project works in the cloud"
       ]
     }
   ]
