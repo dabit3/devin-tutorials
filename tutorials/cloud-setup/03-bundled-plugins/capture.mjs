@@ -1,6 +1,6 @@
 // One real take of /cloud-setup -> Bundled plugins -> leave Gemini CLI out -> Send to Devin Cloud.
 // Records the 4K virtual display with ffmpeg and logs event times to raw/events.json.
-import { spawn, execFileSync } from 'child_process'; import fs from 'fs';
+import { spawn, execFileSync } from 'child_process'; import fs from 'fs'; import path from 'path';
 import puppeteer from 'puppeteer-core';
 const OX = 1600, OY = 0, K = 1.44, DEV = +(process.env.DEV || 1), OUT = process.env.OUT || 'raw/take.mp4';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -15,6 +15,7 @@ const find = fn => p.evaluate(fn);
 const go = async (pt, dur = 0.7) => { mouse('move', OX + pt.x * K, OY + pt.y * K, dur); };
 const click = async (pt, name, dur = 0.7) => { await go(pt, dur); await sleep(260); log(name, { css: pt }); mouse('click', OX + pt.x * K, OY + pt.y * K); };
 mouse('move', 800, 600, 0.05);
+fs.mkdirSync(path.dirname(OUT), { recursive: true });
 const ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'avfoundation', '-capture_cursor', '1', '-framerate', '60', '-pixel_format', 'nv12', '-i', `${DEV}:none`, '-c:v', 'h264_videotoolbox', '-b:v', '70M', '-g', '60', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
 const bail = e => { console.error(e); ff.stdin.write('q'); ff.on('exit', () => process.exit(1)); };
 process.on('unhandledRejection', bail); process.on('uncaughtException', bail);
