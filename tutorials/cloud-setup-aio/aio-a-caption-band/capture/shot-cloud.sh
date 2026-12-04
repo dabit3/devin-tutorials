@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 B=https://app.devin.ai/org/thequantexplorer; RUN=$(cat run.id)
 nav() { node cdp.mjs 9336 nav "$1" >/dev/null; sleep "${2:-4}"; }
 js() { node cdp.mjs 9336 eval "$1" | tr -d '"'; }
-zoom() { for _ in $(seq 1 "$2"); do osascript -e "tell application \"System Events\" to tell process \"Google Chrome\" to click menu item \"Zoom $1\" of menu \"View\" of menu bar 1" >/dev/null; sleep 0.6; done; sleep 2.5; }
+zoom() { for _ in $(seq 1 "$2"); do osascript -e "tell application \"System Events\" to tell (first process whose unix id is $(pgrep -f "Google Chrome --user-data-dir=$HOME/chrome-aio" | head -1)) to click menu item \"Zoom $1\" of menu \"View\" of menu bar 1" >/dev/null; sleep 0.6; done; sleep 2.5; }
 setzoom() { # setzoom <dpr*100>  (capture display is 2x, so 175% = 350)
   local want=$1 cur; for _ in 1 2 3 4 5 6; do cur=$(js 'Math.round(devicePixelRatio*100)')
     [ "$cur" -eq "$want" ] && return; [ "$cur" -lt "$want" ] && zoom In 1 || zoom Out 1; done; }

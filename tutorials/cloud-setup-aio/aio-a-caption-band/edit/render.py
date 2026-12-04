@@ -14,26 +14,24 @@ CAP_Y, PROG_Y = 1902, 2078
 FADE_IN, FADE_OUT, SLIDE = 0.45, 0.3, 18
 
 CAPTIONS = [
-    "Your local setup: a repo with skills, rules and MCPs",
-    "Plus its secrets, with values hidden",
-    "One command scans it all",
-    "Send your skills, rules and MCPs to the cloud",
+    "One command moves your local setup to Devin Cloud",
+    "It finds your skills, rules, MCPs and secrets",
+    "Send your skills, rules and MCPs",
     "Send your secrets",
     "Send how your repo gets set up",
-    "It's all in Devin Cloud",
-    "The same skills, MCPs and rules",
-    "The same secrets, still hidden",
-    "Your repo is set up for every new session",
+    "Your whole setup, now in Devin Cloud",
     "Devin checks it all works in the cloud",
 ]
+# The Cloud montage shows this checklist instead of a caption; a segment captioned "cK" lights items 1..K.
+CHECKS = ["Skills", "Rules", "MCPs", "Secrets", "Repo setup"]
 # Background colour behind the recording dot in each source (Ghostty theme / Desktop / Chrome).
 DOT_FILL = {"ghostty": "0x0b0d11", "desktop": "0x1a1a1a", "cloud": "0x131313"}
-# (source, start, end, speed, caption index, progress beat[, zoom])
+# (source, start, end, speed, caption index or "cK", progress beat[, zoom])
 # zoom = {"rect": [x, y, w, h] in source px, "release": local s, "ease": s}: hold the rect, then ease out to full frame.
 SEGMENTS = json.load(open(os.path.join(os.path.dirname(__file__), "segments.json")))
 
 os.makedirs(LAYERS, exist_ok=True)
-subprocess.run([os.path.join(os.path.dirname(__file__), "gen"), LAYERS, *CAPTIONS], check=True)
+subprocess.run([os.path.join(os.path.dirname(__file__), "gen"), LAYERS, *CAPTIONS, "--check", *CHECKS], check=True)
 
 sources = sorted({s[0] for s in SEGMENTS})
 inputs, idx = [], {}
@@ -82,18 +80,27 @@ fc.append(f"[v0][{BORDER}:v]overlay=0:0:shortest=1[v1]")
 
 cur, extra = "v1", n + 3
 layer_inputs = []
-def add_layer(png, start, end, y, slide):
+def add_layer(png, start, end, y, slide, fade_in=FADE_IN):
     global cur, extra
     d = end - start
     layer_inputs.extend(["-loop", "1", "-framerate", "60", "-t", f"{d:.3f}", "-i", os.path.join(LAYERS, png)])
     i = extra; extra += 1
-    fin = FADE_IN if start > 0.01 or True else 0
-    fc.append(f"[{i}:v]format=rgba,fade=t=in:st=0:d={fin}:alpha=1,"
+    fc.append(f"[{i}:v]format=rgba,fade=t=in:st=0:d={fade_in}:alpha=1,"
               f"fade=t=out:st={max(0, d - FADE_OUT):.3f}:d={FADE_OUT}:alpha=1,setpts=PTS-STARTPTS+{start:.3f}/TB[l{i}]")
-    ye = f"{y}+{slide}*pow(max(0\\,1-(t-{start:.3f})/{FADE_IN})\\,2)" if slide else str(y)
+    ye = f"{y}+{slide}*pow(max(0\\,1-(t-{start:.3f})/{fade_in})\\,2)" if slide else str(y)
     fc.append(f"[{cur}][l{i}]overlay=x=0:y='{ye}':eof_action=pass:eval=frame[o{i}]")
     cur = f"o{i}"
 
+checks = [c for c in cues if isinstance(c[0], str)]
+cues = [c for c in cues if not isinstance(c[0], str)]
+if checks:
+    end = checks[-1][2]
+    add_layer("chk_off.png", checks[0][1] + 0.05, end, CAP_Y, SLIDE)
+    lit = 0
+    for cap, a, b in checks:
+        for k in range(lit + 1, int(cap[1:]) + 1):
+            add_layer(f"chk_on{k}.png", a + 0.12, end, CAP_Y, 10, 0.22)
+        lit = int(cap[1:])
 for cap, a, b in cues:
     add_layer(f"cap{cap:02d}.png", a + 0.05, b if b < TOTAL - 0.01 else TOTAL + FADE_OUT + 0.1, CAP_Y, SLIDE)
 for beat, a, b in beats:
@@ -101,8 +108,8 @@ for beat, a, b in beats:
 fc.append(f"[{cur}]format=yuv420p[out]")
 
 print(f"total {TOTAL:.2f}s")
-for cap, a, b in cues:
-    print(f"  {a:6.2f}-{b:6.2f}  {CAPTIONS[cap]}")
+for cap, a, b in sorted(cues + checks, key=lambda c: c[1]):
+    print(f"  {a:6.2f}-{b:6.2f}  {cap if isinstance(cap, str) else CAPTIONS[cap]}")
 graph = ";\n".join(fc)
 open(OUT + ".filter.txt", "w").write(graph)
 common = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-stats", "-y", *inputs, *layer_inputs,

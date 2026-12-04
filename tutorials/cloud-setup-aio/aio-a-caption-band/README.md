@@ -2,14 +2,17 @@
 
 A silent 4K walkthrough of Devin Cloud Setup: a local repo with skills, rules, an MCP server and secrets
 is sent from Devin Desktop (`/cloud-setup`) to Devin Cloud, and Test with Devin confirms every item works.
+The video opens on `/cloud-setup` being typed; the Cloud beat is a quick montage of the real skill, rule, MCP,
+secrets and run pages while a checklist in the band lights up item by item.
 
 **Layout:** real footage shrunk to 3280×1845 (85% width) inside a rounded rectangle with a 1px border and soft
 shadow on a near-black canvas. A band below holds one centered subtitle per beat (fade + 18px slide) and a
-four-pill progress indicator (local → Desktop → Cloud → test). The only zoom is on `/cloud-setup` being typed:
+three-pill progress indicator (Desktop → Cloud → test). During the Cloud montage the band shows a checklist
+(Skills · Rules · MCPs · Secrets · Repo setup) instead of a caption, one item lighting per shot. The only zoom is on `/cloud-setup` being typed:
 that take opens on a close-up of the message box and eases out to the full frame as the scan starts. Every other
 shot is a fixed full frame with only trims, speed-ups and hard cuts.
 
-Output: [`aio-a-caption-band.mp4`](aio-a-caption-band.mp4) (62 s, 3840×2160, 60 fps, H.264 High, yuv420p, no audio) and
+Output: [`aio-a-caption-band.mp4`](aio-a-caption-band.mp4) (41 s, 3840×2160, 60 fps, H.264 High, yuv420p, no audio) and
 [`still.png`](still.png). Raw footage is not committed.
 
 ## Capture (macOS)
@@ -22,9 +25,8 @@ Output: [`aio-a-caption-band.mp4`](aio-a-caption-band.mp4) (62 s, 3840×2160, 60
 | `capture/type.sh` | Types into the front app one key at a time (bullets are pasted). |
 | `capture/cdp.mjs`, `win.mjs` | CDP helpers for Devin Desktop (`:9335`) and Chrome (`:9336`). |
 | `capture/launch-devin.sh` | Starts Devin Desktop 3.16.16+ with remote debugging. |
-| `capture/ghostty/` | Ghostty config (`GitHub Dark High Contrast`, 28pt) and a clean prompt. |
-| `capture/shot-ghostty.sh` | Local beat: origin, `.claude/skills`, `CLAUDE.md`, `.mcp.json`, masked `.env`. |
 | `capture/shot-cloud.sh` | Cloud beats: `run`, `plugin`, `secrets`, `blueprint`, `test`, `report`. |
+| `capture/shot-wow.sh` | Cloud montage: the sent plugin's `write-payment-tests` skill, `CLAUDE` rule and `sequential-thinking` MCP. |
 | `capture/shot-desktop-type.sh` | Types `/cloud-setup` on Devin Desktop's Home and runs it. |
 | `capture/poll.sh` | Waits for the Test with Devin report ("N of N items work"). |
 
@@ -48,7 +50,8 @@ Gotchas:
 cd edit
 swiftc -O gen.swift -o gen                       # renders canvas, mask, border, subtitle and progress layers
 python3 render.py ../capture/raw layers aio-a-caption-band.mp4
-python3 render.py ../capture/raw layers aio-a-caption-band.mp4 --still 37.5 still.png   # full-frame still
+python3 render.py ../capture/raw layers aio-a-caption-band.mp4 --still 25.6 still.png   # full-frame still
 ```
 
-`segments.json` lists `[source, start, end, speed, caption, beat, zoom?]`; captions are in `render.py`.
+`segments.json` lists `[source, start, end, speed, caption, beat, zoom?]`; captions and checklist items are in
+`render.py`. A caption of `"cK"` shows the checklist with items 1..K lit.
