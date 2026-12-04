@@ -16,12 +16,12 @@ import { spawn } from "node:child_process";
 
 const CDP_URL = process.env.CDP_URL || "http://127.0.0.1:9335";
 const SCREEN_INDEX = process.env.SCREEN_INDEX || "1";
-const OUT_DIR = process.env.OUT_DIR || path.join(os.homedir(), ".cache", "cs04b-capture");
+const OUT_DIR = process.env.OUT_DIR || path.join(os.homedir(), ".cache", "cs04d-capture");
 fs.mkdirSync(OUT_DIR, { recursive: true, mode: 0o700 });
 fs.chmodSync(OUT_DIR, 0o700);
 
-const RAW_MP4 = process.env.RAW_MP4 || path.join(OUT_DIR, "cs04b-raw.mp4");
-const EVENTS_JSON = process.env.EVENTS_JSON || path.join(OUT_DIR, "cs04b-events.json");
+const RAW_MP4 = process.env.RAW_MP4 || path.join(OUT_DIR, "cs04d-raw.mp4");
+const EVENTS_JSON = process.env.EVENTS_JSON || path.join(OUT_DIR, "cs04d-events.json");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -91,9 +91,9 @@ class CDP {
     });
     await this.eval(`document.activeElement?.blur?.()`);
   }
-  async typeText(text, delayMs = 18) {
-    for (const ch of text) {
-      await this.send("Input.insertText", { text: ch });
+  async typeText(text, delayMs = 14) {
+    for (let i = 0; i < text.length; i += 2) {
+      await this.send("Input.insertText", { text: text.slice(i, i + 2) });
       await sleep(delayMs);
     }
   }
@@ -209,8 +209,8 @@ function startRecorder() {
     };
     const timer = setTimeout(() => {
       cleanup();
-      reject(new Error(`ffmpeg did not emit first frame within 5s: ${stderrTail}`));
-    }, 5000);
+      reject(new Error(`ffmpeg did not emit first frame within 25s: ${stderrTail}`));
+    }, 25000);
     const cleanup = () => {
       clearTimeout(timer);
       proc.stderr.off("data", onData);
@@ -231,7 +231,7 @@ function startRecorder() {
     } catch {}
     const killTimer = setTimeout(() => {
       if (!exited) proc.kill("SIGTERM");
-    }, 4000);
+    }, 15000);
     const code = await closedPromise;
     clearTimeout(killTimer);
     return { code, exitedEarly, stderrTail };
@@ -266,23 +266,23 @@ async function main() {
     // 1. Click bundled plugin row (claude)
     const claudeRow = await findButtonRect(
       cdp,
-      `(el, r) => el.tagName === "BUTTON" && r.x > 850 && (el.innerText||"").includes("ledger-api-claude")`
+      `(el, r) => el.tagName === "BUTTON" && r.x > window.innerWidth * 0.5 && (el.innerText||"").includes("ledger-api-claude")`
     );
     if (!claudeRow) throw new Error("Could not find ledger-api-claude plugin row");
     mark("click_plugin_row", { rect: claudeRow.rect });
     await cdp.clickAt(claudeRow.x, claudeRow.y);
     await cdp.parkMouse();
-    await sleep(950);
+    await sleep(900);
 
     // 2. Click Edit button
     const editBtn = await findButtonRect(
       cdp,
-      `(el, r) => el.tagName === "BUTTON" && r.x > 850 && (el.innerText||"").trim() === "Edit"`
+      `(el, r) => el.tagName === "BUTTON" && r.x > window.innerWidth * 0.5 && (el.innerText||"").trim() === "Edit"`
     );
     if (!editBtn) throw new Error("Could not find Edit button");
     mark("click_edit", { rect: editBtn.rect });
     await cdp.clickAt(editBtn.x, editBtn.y);
-    await sleep(650);
+    await sleep(600);
 
     // 3. Edit Name, Description, Logo link
     const inputs = await cdp.eval(`(() => {
@@ -294,7 +294,7 @@ async function main() {
           value: el.value || "",
           rect: el.getBoundingClientRect().toJSON()
         }))
-        .filter(x => x.rect.x > 850 && x.rect.width > 80 && x.rect.height > 16);
+        .filter(x => x.rect.x > window.innerWidth * 0.5 && x.rect.width > 80 && x.rect.height > 16);
     })()`);
     mark("edit_form_open", { count: inputs.length });
 
@@ -304,8 +304,8 @@ async function main() {
     await cdp.selectAllAndDelete();
     await sleep(70);
     mark("type_name");
-    await cdp.typeText("cs04b-ledger-toolkit", 18);
-    await sleep(200);
+    await cdp.typeText("cs04d-ledger-toolkit", 14);
+    await sleep(180);
 
     const descInput =
       inputs.find((i) => i.tag === "TEXTAREA" || i.placeholder.toLowerCase().includes("desc")) ||
@@ -315,7 +315,7 @@ async function main() {
       await sleep(100);
       mark("type_description");
       await cdp.typeText("Ledger API skills & idempotency rules", 15);
-      await sleep(200);
+      await sleep(180);
     }
 
     const logoInput =
@@ -326,53 +326,53 @@ async function main() {
       await sleep(100);
       mark("type_logo");
       await cdp.typeText("https://github.com/CognitionAI.png", 13);
-      await sleep(240);
+      await sleep(220);
     }
 
     // 4. Click Save
     const saveBtn = await findButtonRect(
       cdp,
-      `(el, r) => el.tagName === "BUTTON" && r.x > 850 && (el.innerText||"").trim() === "Save"`
+      `(el, r) => el.tagName === "BUTTON" && r.x > window.innerWidth * 0.5 && (el.innerText||"").trim() === "Save"`
     );
     if (!saveBtn) throw new Error("Could not find Save button");
     mark("click_save", { rect: saveBtn.rect });
     await cdp.clickAt(saveBtn.x, saveBtn.y);
     await cdp.parkMouse();
-    await sleep(1050);
+    await sleep(950);
 
     // 5. Click + Add under Skills
     const addBtn = await findButtonRect(
       cdp,
-      `(el, r) => el.tagName === "BUTTON" && r.x > 850 && (el.innerText||"").trim() === "Add"`
+      `(el, r) => el.tagName === "BUTTON" && r.x > window.innerWidth * 0.5 && (el.innerText||"").trim() === "Add"`
     );
     if (!addBtn) throw new Error("Could not find Skills Add button");
     mark("click_add_skill", { rect: addBtn.rect });
     await cdp.clickAt(addBtn.x, addBtn.y);
-    await sleep(700);
+    await sleep(650);
 
-    // Select /cs04b-release-notes from the Add dropdown
+    // Select /cs04d-release-notes from the Add dropdown
     const releaseSkill = await findButtonRect(
       cdp,
-      `(el, r) => r.x > 850 && (el.innerText||"").trim() === "/cs04b-release-notes"`
+      `(el, r) => r.x > window.innerWidth * 0.5 && (el.innerText||"").trim() === "/cs04d-release-notes"`
     );
-    if (!releaseSkill) throw new Error("Could not find /cs04b-release-notes in Add dropdown");
+    if (!releaseSkill) throw new Error("Could not find /cs04d-release-notes in Add dropdown");
     mark("select_added_skill", { rect: releaseSkill.rect });
     await cdp.clickAt(releaseSkill.x, releaseSkill.y);
     await cdp.parkMouse();
-    await sleep(950);
+    await sleep(900);
 
-    // 6. Remove /cs04b-legacy-lint via its trash button
+    // 6. Remove /cs04d-legacy-lint via its trash button
     const removeBtn = await cdp.eval(`(() => {
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       let node;
       while ((node = walker.nextNode())) {
-        if (node.nodeValue && node.nodeValue.trim() === "/cs04b-legacy-lint") {
+        if (node.nodeValue && node.nodeValue.trim() === "/cs04d-legacy-lint") {
           let el = node.parentElement;
           for (let i = 0; i < 6 && el; i++) {
             const btns = [...el.querySelectorAll("button")];
             if (btns.length === 1) {
               const r = btns[0].getBoundingClientRect();
-              if (r.x > 850 && r.width > 0) {
+              if (r.x > window.innerWidth * 0.5 && r.width > 0) {
                 return { x: r.left + r.width / 2, y: r.top + r.height / 2, rect: r.toJSON() };
               }
             }
@@ -382,42 +382,42 @@ async function main() {
       }
       return null;
     })()`);
-    if (!removeBtn) throw new Error("Could not find remove button for /cs04b-legacy-lint");
+    if (!removeBtn) throw new Error("Could not find remove button for /cs04d-legacy-lint");
     mark("click_remove_skill", { rect: removeBtn.rect });
     await cdp.clickAt(removeBtn.x, removeBtn.y);
     await cdp.parkMouse();
-    await sleep(950);
+    await sleep(900);
 
     // 7. Click Done
     const doneBtn = await findButtonRect(
       cdp,
-      `(el, r) => el.tagName === "BUTTON" && r.x > 850 && (el.innerText||"").trim() === "Done"`
+      `(el, r) => el.tagName === "BUTTON" && r.x > window.innerWidth * 0.5 && (el.innerText||"").trim() === "Done"`
     );
     if (!doneBtn) throw new Error("Could not find Done button");
     mark("click_done", { rect: doneBtn.rect });
     await cdp.clickAt(doneBtn.x, doneBtn.y);
     await cdp.parkMouse();
-    await sleep(1050);
+    await sleep(950);
 
     // 8. Click Send to Devin Cloud
     const sendBtn = await findButtonRect(
       cdp,
-      `(el, r) => el.tagName === "BUTTON" && r.x > 850 && (el.innerText||"").trim() === "Send to Devin Cloud"`
+      `(el, r) => el.tagName === "BUTTON" && r.x > window.innerWidth * 0.5 && (el.innerText||"").trim() === "Send to Devin Cloud"`
     );
     if (!sendBtn) throw new Error("Could not find Send to Devin Cloud button");
     mark("click_send", { rect: sendBtn.rect });
     await cdp.clickAt(sendBtn.x, sendBtn.y);
     await cdp.parkMouse();
 
-    for (let i = 0; i < 32; i++) {
+    for (let i = 0; i < 60; i++) {
       await sleep(250);
       const body = await cdp.eval(`document.body.innerText`);
-      if (body.includes("Sent") || body.includes("Cloud setup run") || body.includes("Created")) {
+      if (body.includes("Cloud setup run") && body.includes("Test with Devin")) {
         mark("sent_confirmed");
         break;
       }
     }
-    await sleep(1450);
+    await sleep(1600);
     mark("end_capture");
 
     const { code, exitedEarly, stderrTail } = await recorder.stop();
