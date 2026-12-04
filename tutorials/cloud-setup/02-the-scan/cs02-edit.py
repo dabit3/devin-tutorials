@@ -1,31 +1,34 @@
-"""Edit one real take into the final cut: the untouched full frame (no crop, zoom or pan),
-a speed map that trims the waits, and a small end mark.
+"""Edit the real takes into the final cut: untouched full frames (no crop, zoom or pan), hard cuts,
+speed changes that trim the waits, and a small end mark.
 
-usage: python3 cs02-edit.py take.mp4 out.mp4
+usage: python3 cs02-edit.py web-before.mp4 desktop.mp4 web-plugins.mp4 web-secrets.mp4 out.mp4
 """
 import subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-SRC, OUT = sys.argv[1], sys.argv[2]
+WEB0, DESK, WEBP, WEBS, OUT = sys.argv[1:6]
 W, H, FPS = 3840, 2160, 60
-# output time -> source time (piecewise linear): 0.32x while the scan line is up, hard-fast
-# skips through the clicks, 1x everywhere else. One fixed full frame, no crop or zoom.
-TIME = [(0.0, 10.10), (1.0, 10.37), (2.6, 11.87), (3.0, 12.57), (4.6, 14.17), (6.4, 15.97),
-        (6.9, 17.25), (10.4, 20.75)]
-DUR = TIME[-1][0]
-SRC_START = TIME[0][1]
+# (take, source in, source out, speed). Each row is one fixed full-frame shot; rows meet at hard cuts.
+CUTS = [
+    (WEB0, 10.70, 12.70, 1.0),    # Devin Cloud plugins: no ledger-api plugin yet
+    (DESK, 9.15, 9.65, 0.5),      # /cloud-setup: the scan drafts the cards
+    (DESK, 9.65, 11.30, 1.0),     # the plan: Bundled plugins, Secrets
+    (DESK, 11.30, 12.00, 3.0),    # click
+    (DESK, 12.00, 15.90, 1.0),    # one plugin per local agent
+    (DESK, 15.90, 16.60, 1.0),    # Send to Devin Cloud
+    (DESK, 135.20, 136.60, 1.0),  # Secrets: names only, values redacted
+    (DESK, 136.60, 138.60, 1.0),  # select one, Send to Devin Cloud
+    (DESK, 157.90, 160.40, 1.0),  # both cards Sent
+    (WEBP, 10.30, 12.80, 1.0),    # same page: the plugins are now in Devin Cloud
+    (WEBS, 8.20, 10.90, 1.0),     # and the one selected secret
+]
 TEXT = "Read-only until you send."
+MARK_AT = 1.6  # seconds before the end
 
 def ease(u):
     u = min(max(u, 0.0), 1.0)
     return u * u * u * (u * (u * 6 - 15) + 10)
-
-def lin(keys, t):
-    for (a, x), (b, y) in zip(keys, keys[1:]):
-        if t <= b:
-            return x + (y - x) * (t - a) / (b - a)
-    return keys[-1][1]
 
 def end_mark():
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -36,30 +39,36 @@ def end_mark():
     a = np.asarray(img).astype(np.float32)
     return a[..., 2::-1], a[..., 3:] / 255.0  # BGR, alpha
 
+def frames(src, t0, t1, speed):
+    dec = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", f"{t0:.3f}", "-i", src, "-t", f"{t1 - t0 + 0.1:.3f}",
+                            "-vf", f"fps={FPS}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE)
+    fb, idx, frame = W * H * 3, -1, None
+    for n in range(int(round((t1 - t0) / speed * FPS))):
+        want = int(n * speed)
+        while idx < want:
+            buf = dec.stdout.read(fb)
+            if len(buf) < fb:
+                sys.exit(f"{src} ends before {t0 + want / FPS:.2f}s; adjust CUTS")
+            frame, idx = np.frombuffer(buf, np.uint8).reshape(H, W, 3), idx + 1
+        yield frame
+    dec.kill()
+
+total = sum(round((b - a) / s * FPS) for _, a, b, s in CUTS)
 text_bgr, text_a = end_mark()
-dec = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", str(SRC_START), "-i", SRC, "-vf", f"fps={FPS}",
-                        "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE)
 enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}",
                         "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "15",
                         "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart", "-an", OUT],
                        stdin=subprocess.PIPE)
-fb, idx, frame = W * H * 3, -1, None
-for n in range(int(round(DUR * FPS))):
-    t = n / FPS
-    want = int(round((lin(TIME, t) - SRC_START) * FPS))
-    while idx < want:
-        buf = dec.stdout.read(fb)
-        if len(buf) < fb:
-            sys.exit(f"take ends before source time {lin(TIME, t):.2f}s; adjust TIME")
-        frame, idx = np.frombuffer(buf, np.uint8).reshape(H, W, 3), idx + 1
-    out = frame
-    dim = 1 - 0.80 * ease((t - 9.0) / 0.8)
-    ta = ease((t - 9.3) / 0.6)
-    if dim < 1 or ta > 0:
-        o = out.astype(np.float32) * dim
-        if ta > 0:
-            a = text_a * ta
-            o = o * (1 - a) + text_bgr * a
-        out = np.clip(o, 0, 255).astype(np.uint8)
-    enc.stdin.write(out.tobytes())
-enc.stdin.close(); enc.wait(); dec.kill()
+n = 0
+for cut in CUTS:
+    for out in frames(*cut):
+        u = (n - total + MARK_AT * FPS) / FPS
+        if u > 0:
+            ta = ease((u - 0.3) / 0.6)
+            o = out.astype(np.float32) * (1 - 0.80 * ease(u / 0.8))
+            o = o * (1 - text_a * ta) + text_bgr * text_a * ta
+            out = np.clip(o, 0, 255).astype(np.uint8)
+        enc.stdin.write(out.tobytes())
+        n += 1
+enc.stdin.close(); enc.wait()
+print(f"{n} frames, {n / FPS:.2f}s")

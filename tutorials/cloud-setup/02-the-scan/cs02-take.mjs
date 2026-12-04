@@ -58,11 +58,24 @@ await p.evaluate(() => {
 });
 mark('scrolled');
 await sleep(2200);
-await click(await waitFor('Secrets'));
+await click(await waitFor('Send to Devin Cloud'));
 await park();
+mark('sentplugins');
+await waitFor('Skip this step');   // the panel moves on to Secrets
 mark('secrets');
-await waitFor('Skip this step');
-await sleep(3500);
+await sleep(1500);
+await p.evaluate(() => document.querySelector('[aria-label="Add secret LEDGER_STRIPE_KEY"]').click());
+mark('selected');
+await sleep(1800);
+await click(await waitFor('Send to Devin Cloud'));
+await park();
+mark('sentsecret');
+await waitFor('Cloud setup run');
+await sleep(1500);
+// close the side panel so the chat shows both cards as Sent
+await p.evaluate(() => document.querySelector('[aria-label="Exit full width"]')?.click());
+mark('after');
+await sleep(3000);
 mark('end');
 writeFileSync(out, JSON.stringify(beats, null, 1));
 await b.disconnect();
