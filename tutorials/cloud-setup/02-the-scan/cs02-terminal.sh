@@ -1,5 +1,6 @@
 #!/bin/bash
 # cs02-terminal.sh <beats.json> : types the local-setup commands into the frontmost Ghostty window and logs each beat
+set -e
 out=${1:-terminal.beats.json}
 beats=()
 mark() { beats+=("\"$1\": $(python3 -c 'import time; print(time.time())')"); }
