@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds edit/lift.mp4, the 1.8 s lift-and-shift handoff: the last Desktop frame (every card Sent) lifts,
+# Builds edit/lift.mp4, the 1.8 s lift-and-shift handoff: the Desktop frame with every card Sent lifts,
 # shifts up and out while the first Cloud run-page frame rises in and settles. Run after the captures.
 set -euo pipefail
 cd "$(dirname "$0")"
