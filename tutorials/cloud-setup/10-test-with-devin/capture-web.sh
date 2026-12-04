@@ -10,8 +10,8 @@ cd "$(dirname "$0")"
 OUT=${1:-$HOME/cs10-work/segW.mp4}
 ORG=https://app.devin.ai/org/thequantexplorer
 RUN=$ORG/customize?tab=cloud-setup\&run=${CS10_RUN:?set CS10_RUN to the run id, e.g. csr-s-...}
-M=/tmp/cs10-mouse
-[ -x $M ] || swiftc -O mouse.swift -o $M
+M=$(mktemp -d)/cs10-mouse
+swiftc -O mouse.swift -o "$M"
 node web.mjs go "$RUN"
 $M move 2900 950 300                      # pointer rests in the empty area under the run
 ./rec.sh "$OUT" 17 & REC=$!
