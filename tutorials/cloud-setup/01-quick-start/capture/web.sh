@@ -9,7 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 SCREEN=${SCREEN:-1}
 ORG=https://app.devin.ai/org/${ORG:-thequantexplorer}
-REPO=${REPO:-thequantexplorer/acme-ledger-service}
+REPO=${REPO:-thequantexplorer/devin-demo-churn-analysis}
 rm -f web_events.log
 osascript -e 'tell application "Google Chrome" to activate'
 node web.mjs nav "$ORG/customize?tab=cloud-setup"
@@ -28,7 +28,7 @@ node web.mjs mark run; sleep 3.5                                    # run: ready
 node web.mjs nav "$ORG/customize?tab=plugins&scope=personal&details=account-upload:user-local-${REPO/\//-}-claude"
 node web.mjs park; sleep 1.5
 node web.mjs mark plugin; sleep 3                                   # MCP, skill, rules
-node web.mjs nav "$ORG/settings/secrets?q=CS01E&tab=personal"; node web.mjs park; sleep 1
+node web.mjs nav "$ORG/settings/secrets?q=CS01J&tab=personal"; node web.mjs park; sleep 1
 node web.mjs mark secrets; sleep 3                                  # names only, values hidden
 node web.mjs nav "$ORG/settings/environment/blueprints/$REPO"; sleep 1
 node web.mjs eval "document.querySelector('button[aria-label=\"Close terminal\"]')?.click()"

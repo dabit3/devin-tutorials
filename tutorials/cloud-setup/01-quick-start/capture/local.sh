@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 SCREEN=${SCREEN:-1}
-PROJ=${PROJ:-$HOME/repos/cs01e-ledger}
+PROJ=${PROJ:-$HOME/repos/cs01f-ledger}
 TMUX_BIN=$(command -v tmux)
 T() { "$TMUX_BIN" -L cs01 -f "$PWD/tmux.conf" "$@"; }
 export CS01_RC=$PWD/bashrc
@@ -25,7 +25,7 @@ ffmpeg -loglevel error -y -f avfoundation -capture_cursor 0 -framerate 60 -pixel
 trap 'kill -INT $FF 2>/dev/null; wait $FF || true' EXIT
 sleep 1.5
 k() { T send-keys -t cs01 -l "$1"; sleep 0.25; T send-keys -t cs01 Enter; sleep 0.6; }
-k 'git config remote.origin.url'
+k "sed -n 's/.*url = //p' .git/config"
 k 'find .claude CLAUDE.md AGENTS.md -type f'
 k "jq -r '.mcpServers | keys[]' ~/.claude.json"
 k "sed 's/=.*/=••••••••/' .env"
