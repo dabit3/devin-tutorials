@@ -11,6 +11,25 @@ Short, silent 4K 60fps dark-mode tutorial demonstrating the `/cloud-setup` **Sec
 - `capture.mjs` — Drives the real Devin Desktop `/cloud-setup secrets` UI over CDP (`port 9335`) on a 3840x2160 HiDPI macOS virtual display, capturing native 4K 60fps footage via `avfoundation` and logging exact cursor/click timestamps.
 - `render.py` — Applies smooth eased camera zooms/pans, composites a minimal monochrome 4K cursor with subtle click ripples, and encodes the silent `3840x2160` 60fps H.264 MP4 and a full-frame PNG still.
 
+## Demo Fixture (Fake Values Only)
+
+Create a local project with fake `.env` and `.env.local` files before running `/cloud-setup secrets` in Devin Desktop (never use real credentials):
+
+```env
+# .env
+CS05_STRIPE_API_KEY=sk_test_demo_cs05_8c7b6a5f4e3d2c1b0a9f8e7d
+CS05_WEBHOOK_SIGNING_SECRET=whsec_demo_cs05_3f2e1d0c9b8a7f6e5d4c3b2a
+CS05_DATABASE_URL=postgres://demo:cs05_local_pass@localhost:5432/checkout_dev
+```
+
+```env
+# .env.local
+CS05_RESEND_KEY=re_demo_cs05_6a5b4c3d2e1f0a9b8c7d6e5f
+CS05_LOCAL_DEBUG_TOKEN=tok_local_demo_cs05_never_send
+```
+
+If your demo project uses different fake secret names, `capture.mjs` automatically picks the first two secrets in the panel (or pass `SECRET_1` and `SECRET_2`).
+
 ## Reproducing
 
 ```bash

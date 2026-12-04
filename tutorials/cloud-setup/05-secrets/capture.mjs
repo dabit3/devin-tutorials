@@ -98,6 +98,14 @@ const getPanelBounds = () =>
     return { x: b.x, y: b.y, w: b.width, h: b.height };
   })()`);
 
+const getAvailableSecrets = () =>
+  evalJS(`(() => {
+    const prefix = 'Add secret ';
+    return [...document.querySelectorAll('[aria-label^="Add secret "]')]
+      .filter(el => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0; })
+      .map(el => el.getAttribute('aria-label').slice(prefix.length));
+  })()`);
+
 // Clean Frame 0: blur active element, dismiss notifications, park pointer in empty dark canvas
 const cleanCanvas = async () => {
   await evalJS(`(() => {
@@ -112,6 +120,24 @@ const cleanCanvas = async () => {
 
 await cleanCanvas();
 await sleep(600);
+
+// Resolve the two fake secrets to demonstrate before starting capture
+const availableSecrets = await getAvailableSecrets();
+const primarySecret =
+  process.env.SECRET_1 ||
+  (availableSecrets.includes('CS05_STRIPE_API_KEY') ? 'CS05_STRIPE_API_KEY' : availableSecrets[0]);
+const secondarySecret =
+  process.env.SECRET_2 ||
+  (availableSecrets.includes('CS05_WEBHOOK_SIGNING_SECRET')
+    ? 'CS05_WEBHOOK_SIGNING_SECRET'
+    : availableSecrets.find(name => name !== primarySecret));
+if (!primarySecret || !secondarySecret) {
+  throw new Error(
+    `Expected at least 2 secrets in the Secrets panel (found: ${JSON.stringify(availableSecrets)}). ` +
+      'Create fake .env / .env.local entries or set SECRET_1 and SECRET_2.'
+  );
+}
+console.log('Using secrets:', { primarySecret, secondarySecret });
 
 // Start native 4K 60fps avfoundation capture
 const ffArgs = [
@@ -205,9 +231,9 @@ events.marks.openStart = nowSec();
 events.boxes.panel = to4k(await getPanelBounds());
 await sleep(1100);
 
-// --- BEAT 1: Click CS05_STRIPE_API_KEY to inspect, then reveal with eye icon ---
-const stripeRow = await getBoxByLabel('CS05_STRIPE_API_KEY');
-if (!stripeRow) throw new Error('CS05_STRIPE_API_KEY row not found');
+// --- BEAT 1: Click primarySecret to inspect, then reveal with eye icon ---
+const stripeRow = await getBoxByLabel(primarySecret);
+if (!stripeRow) throw new Error(`${primarySecret} row not found`);
 events.boxes.stripeRow = to4k(stripeRow);
 
 // Start cursor gently near the right side of the panel
@@ -224,8 +250,8 @@ events.marks.openSecret = await clickBox(
   'open_secret'
 );
 
-const eyeBtn = await getBoxByLabel('Show value: CS05_STRIPE_API_KEY');
-const valInput = await getBoxByLabel('Value of CS05_STRIPE_API_KEY');
+const eyeBtn = await getBoxByLabel(`Show value: ${primarySecret}`);
+const valInput = await getBoxByLabel(`Value of ${primarySecret}`);
 if (!eyeBtn) throw new Error('Eye button not found');
 events.boxes.eyeBtn = to4k(eyeBtn);
 events.boxes.valInput = to4k(valInput);
@@ -237,9 +263,9 @@ if (!backBtn) throw new Error('Back button not found');
 events.boxes.backBtn = to4k(backBtn);
 events.marks.backClick = await clickBox(backBtn, 460, 160, 550, 'back_to_list');
 
-// --- BEAT 2: Select ONLY 2 secrets (CS05_STRIPE_API_KEY + CS05_WEBHOOK_SIGNING_SECRET) ---
-const chkStripe = await getBoxByLabel('Add secret CS05_STRIPE_API_KEY');
-const chkWebhook = await getBoxByLabel('Add secret CS05_WEBHOOK_SIGNING_SECRET');
+// --- BEAT 2: Select ONLY 2 secrets (primarySecret + secondarySecret) ---
+const chkStripe = await getBoxByLabel(`Add secret ${primarySecret}`);
+const chkWebhook = await getBoxByLabel(`Add secret ${secondarySecret}`);
 if (!chkStripe || !chkWebhook) throw new Error('Checkboxes not found');
 events.boxes.chkStripe = to4k(chkStripe);
 events.boxes.chkWebhook = to4k(chkWebhook);
