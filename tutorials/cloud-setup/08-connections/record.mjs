@@ -16,7 +16,8 @@ const mouse = (...a) => execFileSync('./mouse', a.map(String));
 const moveTo = async (p, ms = 650) => mouse('move', ...pt(p), ms);
 const clickAt = async (p, ms = 650) => { await moveTo(p, ms); await sleep(160); mouse('click', ...pt(p)); };
 const log = []; let T0 = 0; const mark = n => { log.push({ n, t: (Date.now() - T0) / 1000 }); console.log(n, log.at(-1).t); };
-const waitFor = async (fn, ms = 180000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = await fn(); if (v) return v; await sleep(250); } console.log('timeout'); globalThis.ff?.stdin.write('q'); await sleep(3000); process.exit(1); };
+const waitFor = async (fn, ms = 180000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = await fn(); if (v) return v; await sleep(250); } console.log('timeout'); globalThis.ff?.stdin.write('q'); await sleep(3000); save(); process.exit(1); };
+const save = (extra = {}) => fs.writeFileSync(OUT.replace(/\.\w+$/, '.json'), JSON.stringify({ log, ...extra }, null, 1)); // marks survive a timeout
 let ff, ffDone;
 const startRec = async () => {
   ff = globalThis.ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'avfoundation', '-capture_cursor', '1', '-framerate', '60', '-pixel_format', 'nv12', '-i', `${process.env.SCREEN || '1'}:none`,
@@ -91,7 +92,7 @@ await ready(ORG + '?tab=plugins&details=https://github.com/anthropics/claude-plu
 await sleep(900); await clean(); mark('web-plugin'); await hold(3800); mark('end');
 if (ff.exitCode === null) ff.stdin.write('q'); await ffDone;
 execFileSync('osascript', ['-e', 'tell application "System Events" to set frontmost of (first process whose name is "Devin") to true']);
-fs.writeFileSync(OUT.replace(/\.\w+$/, '.json'), JSON.stringify({ log, panelText, mcpRow }, null, 1));
+save({ panelText, mcpRow });
 process.exit(0);
 
 async function webPage(port) {
