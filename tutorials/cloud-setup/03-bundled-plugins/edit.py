@@ -11,7 +11,7 @@ ev = {e['name']: e['t'] for e in json.load(open(SRC.rsplit('.', 1)[0] + '.events
 
 # plan ready -> leave Gemini CLI out -> send -> Sent
 SEGS = [
-    (ev['sent'] - 0.2, ev['cards'] + 1.2),
+    (max(ev['sent'] - 0.2, ev['cards'] - 0.5), ev['cards'] + 1.2),
     (ev['uncheck'] - 1.05, ev['uncheck'] + 1.0),
     (ev['send'] - 0.95, ev['send'] + 0.75),
     (ev['result'] - 0.15, ev['result'] + 3.0),
