@@ -2,7 +2,8 @@
 """Cuts the raw captures into the caption-band edit and renders the final MP4.
 
 Usage: render.py <raw_dir> <layers_dir> <out.mp4> [--still t out.png]
-Every shot is a fixed full-frame capture: only trims, speed-ups and hard cuts.
+Every shot is a fixed full-frame capture: only trims, speed-ups and hard cuts. The one exception is the
+`/cloud-setup` take, which opens on a close-up of the message box and eases out to the full frame.
 """
 import json, subprocess, sys, os
 
@@ -27,7 +28,8 @@ CAPTIONS = [
 ]
 # Background colour behind the recording dot in each source (Ghostty theme / Desktop / Chrome).
 DOT_FILL = {"ghostty": "0x0b0d11", "desktop": "0x1a1a1a", "cloud": "0x131313"}
-# (source, start, end, speed, caption index, progress beat)
+# (source, start, end, speed, caption index, progress beat[, zoom])
+# zoom = {"rect": [x, y, w, h] in source px, "release": local s, "ease": s}: hold the rect, then ease out to full frame.
 SEGMENTS = json.load(open(os.path.join(os.path.dirname(__file__), "segments.json")))
 
 os.makedirs(LAYERS, exist_ok=True)
@@ -44,11 +46,21 @@ for f in ["bg.png", "mask.png", "border.png"]:
 BG, MASK, BORDER = n, n + 1, n + 2
 
 fc, labels, t, cues, beats = [], [], 0.0, [], []
-for k, (src, a, b, speed, cap, beat) in enumerate(SEGMENTS):
+def zoom_filter(z):
+    # Upscale 2x so the crop offsets land on half source pixels, then let zoompan ease from the rect to the full frame.
+    x0, y0, w0, h0 = z["rect"]
+    p = f"clip((it-{z['release']})/{z['ease']}\\,0\\,1)"
+    q = f"({p})*({p})*(3-2*({p}))"
+    w = f"({w0}+(3840-{w0})*{q})"
+    return (f"scale=7680:4320:flags=bicubic,zoompan=z='3840/{w}':x='2*{x0}*(1-{q})':y='2*{y0}*(1-{q})'"
+            f":d=1:s={FW}x{FH}:fps=60")
+
+for k, (src, a, b, speed, cap, beat, *zoom) in enumerate(SEGMENTS):
     # The capture display shows macOS's recording dot in its top-right corner; paint it out.
+    size = zoom_filter(zoom[0]) if zoom else f"scale={FW}:{FH}:flags=lanczos"
     fc.append(f"[{idx[src]}:v]trim={a}:{b},setpts=(PTS-STARTPTS)/{speed},fps=60,"
               f"drawbox=x=3796:y=0:w=44:h=36:color={DOT_FILL.get(src, DOT_FILL['cloud'])}:t=fill,"
-              f"scale={FW}:{FH}:flags=lanczos,format=rgba,setsar=1[s{k}]")
+              f"{size},format=rgba,setsar=1[s{k}]")
     labels.append(f"[s{k}]")
     dur = (b - a) / speed
     if not cues or cues[-1][0] != cap:
