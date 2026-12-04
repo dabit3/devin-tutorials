@@ -19,7 +19,7 @@ node act.mjs click Send send; node act.mjs park 1300,160; sleep 14
 node act.mjs click "Send to Devin Cloud" send_plugins; node act.mjs park; sleep 15
 for y in 261 317 425; do node act.mjs click 786,$y secret; sleep 0.45; done      # .env + ~/.claude secrets (fake values)
 node act.mjs park; sleep 1.2; node act.mjs click "Send to Devin Cloud" send_secrets; node act.mjs park; sleep 14
-for y in 239 295; do node act.mjs click 786,$y memory; sleep 0.45; done           # test-command.md + MEMORY.md note
+for y in 239 295; do node act.mjs click 786,$y memory; sleep 0.45; done           # cs01-test-command.md + MEMORY.md note
 node act.mjs park; sleep 1.2; node act.mjs click "Send to Devin Cloud" send_memory; node act.mjs park; sleep 12
-node act.mjs click Install install_conn; node act.mjs park; sleep 11
+node act.mjs click "Send to Devin Cloud" send_blueprint; node act.mjs park; sleep 12
 node act.mjs mark end_hold; sleep 3

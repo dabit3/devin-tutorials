@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cut the raw 4K take into the final silent ~18 s video.
+"""Cut the raw 4K take into the final silent ~17 s video.
 
 Only time is edited (waiting removed or sped up) plus one smooth camera
 (crop-zoom) path. Every pixel is the recorded Devin Desktop UI.
@@ -14,22 +14,21 @@ W, H, FPS = 3840, 2160, 60
 
 # (source start, source end, speed). Gaps between segments are static frames.
 SEGS = [
-    (2.50, 4.80, 1.0),   # type /cloud-setup
-    (11.90, 12.50, 1.0), # send
-    (13.25, 13.80, 1.0), # cards + side panel
-    (14.00, 14.40, 1.0),
-    (25.80, 26.40, 1.0), # Bundled plugins: Send to Devin Cloud
-    (26.40, 31.20, 6.0), # sending
-    (31.20, 32.40, 1.0), # Sent + Cloud setup run card
-    (40.60, 44.40, 2.0), # Secrets: pick fake secrets, send
-    (44.40, 47.40, 4.0),
-    (47.40, 48.20, 1.0),
-    (57.60, 60.40, 2.0), # Memory: pick notes, send
-    (60.40, 61.40, 2.0),
-    (61.40, 62.20, 1.0),
-    (71.60, 72.40, 1.0), # Connections: Install
-    (72.40, 74.40, 3.0),
-    (74.40, 77.20, 1.0), # Added; hold on the Sent run card
+    (2.65, 4.85, 1.0),   # type /cloud-setup
+    (12.45, 13.05, 1.0), # send
+    (13.40, 14.55, 1.0), # cards + side panel
+    (26.93, 27.53, 1.0), # Bundled plugins: Send to Devin Cloud
+    (27.53, 32.33, 6.0), # sending
+    (32.33, 33.53, 1.0), # Sent + Cloud setup run card
+    (42.10, 46.40, 2.0), # Secrets: pick fake secrets, send
+    (46.40, 49.40, 4.0),
+    (49.40, 50.20, 1.0),
+    (60.00, 63.30, 2.0), # Memory: pick notes, send
+    (63.30, 64.30, 2.0),
+    (64.30, 65.10, 1.0),
+    (74.30, 75.50, 1.0), # Blueprint draft: Send to Devin Cloud
+    (75.50, 77.60, 3.0), # sending
+    (77.60, 79.30, 1.0), # every card Sent; hold on the run card
 ]
 
 def out_time(t):
@@ -46,16 +45,16 @@ TOTAL = out_time(1e9)
 # Camera keyframes: (source time, center x, center y, zoom), eased with smoothstep.
 # Zoom only moves onto things already on screen.
 KEYS = [
-    (2.50, 1988, 1170, 1.60),  # composer
-    (4.80, 1988, 1170, 1.66),
-    (12.20, 1988, 1170, 1.66),
-    (13.30, 1920, 1080, 1.00), # whole app once the session opens
-    (32.40, 1920, 1080, 1.04),
-    (48.20, 1920, 1080, 1.00),
-    (62.20, 1920, 1080, 1.04),
-    (74.40, 1920, 1080, 1.00),
-    (75.40, 1160, 1290, 1.80), # Sent run card, after it is on screen
-    (77.20, 1160, 1270, 1.86),
+    (2.65, 1988, 1170, 1.60),  # composer
+    (4.85, 1988, 1170, 1.66),
+    (12.75, 1988, 1170, 1.66),
+    (13.45, 1920, 1080, 1.00), # whole app once the session opens
+    (33.53, 1920, 1080, 1.04),
+    (50.20, 1920, 1080, 1.00),
+    (65.10, 1920, 1080, 1.04),
+    (77.70, 1920, 1080, 1.00),
+    (78.60, 1160, 1050, 1.80), # cards + Sent run card, after Blueprint shows Sent
+    (79.30, 1160, 1040, 1.86),
 ]
 K = [(round(out_time(t) * FPS), x, y, 1 / z) for t, x, y, z in KEYS]
 
