@@ -1,16 +1,17 @@
 """Edit the real takes into the final cut: untouched full frames (no crop, zoom or pan), hard cuts,
 speed changes that trim the waits, and a small end mark.
 
-usage: python3 cs02-edit.py web-plugins-before.mp4 web-secrets-before.mp4 desktop.mp4 web-plugins-after.mp4 web-secrets-after.mp4 out.mp4
+usage: python3 cs02-edit.py terminal.mp4 web-plugins-before.mp4 web-secrets-before.mp4 desktop.mp4 web-plugins-after.mp4 web-secrets-after.mp4 out.mp4
 """
 import subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-WEBP0, WEBS0, DESK, WEBP, WEBS, OUT = sys.argv[1:7]
+TERM, WEBP0, WEBS0, DESK, WEBP, WEBS, OUT = sys.argv[1:8]
 W, H, FPS = 3840, 2160, 60
 # (take, source in, source out, speed). Each row is one fixed full-frame shot; rows meet at hard cuts.
 CUTS = [
+    (TERM, 2.50, 8.40, 1.3),      # Ghostty: the local rules, skills, subagent, MCP and .env (values masked)
     (WEBP0, 10.80, 12.80, 1.0),   # Devin Cloud plugins: no cs02c-ledger plugin yet
     (WEBS0, 10.53, 12.53, 1.0),   # Devin Cloud secrets (Myself): no CS02C_STRIPE_KEY yet
     (DESK, 5.62, 5.80, 0.25),     # /cloud-setup: the scan
