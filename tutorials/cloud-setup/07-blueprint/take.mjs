@@ -1,7 +1,9 @@
 // Records one real /cloud-setup -> Blueprint -> Send take. node take.mjs takes/take4.mp4
 import { spawn, execFileSync } from 'child_process';
 import fs from 'fs';
+import path from 'path';
 const out = process.argv[2];
+fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 const S = 1.44, OX = 1600, OY = 120 + 30;         // CSS px -> global points (zoomLevel 2, window on cs07 4K display)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = [];

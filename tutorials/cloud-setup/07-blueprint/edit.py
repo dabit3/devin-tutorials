@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Cut take4.mp4 into the 07-blueprint tutorial: real-time segments + eased virtual camera. Silent, 4K60 H.264."""
-import subprocess, sys, numpy as np, cv2
+import os, subprocess, sys, numpy as np, cv2
 
 SRC, OUT = sys.argv[1], sys.argv[2]
+os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
 W, H, FPS = 3840, 2160, 60
 # (source start, source end) in seconds, played at 1x
 SEGS = [(1.6, 6.1), (54.9, 57.3), (58.9, 61.9), (65.6, 70.9)]
