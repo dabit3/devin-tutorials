@@ -19,5 +19,5 @@ sleep 3
 $M click 2203 727 700                     # the CS10B_LEDGER_API_KEY row opens Secrets filtered to it
 sleep 0.3; $M move 1500 727 150           # pointer off the virtual display while the page loads
 sleep 5
-node web.mjs go $ORG/settings/environment/blueprints/thequantexplorer/ledger-api 215
+node web.mjs go $ORG/settings/environment/blueprints/thequantexplorer/ledger-api 400   # scrolled past the banner to the setup steps
 wait $REC

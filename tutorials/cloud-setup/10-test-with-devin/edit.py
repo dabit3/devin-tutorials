@@ -17,7 +17,7 @@ SEGMENTS = [
     (DESKTOP, 37.3, 39.4, 1.0),  # its report: 2 of 2 items work
     (WEB, 1.2, 3.65, 1.0),       # web app: the same run, then a click on the secret
     (WEB, 4.3, 6.6, 1.0),        # Secrets, filtered to CS10B_LEDGER_API_KEY
-    (WEB, 13.2, 16.0, 1.0),      # the ledger-api blueprint the session ran in
+    (WEB, 12.5, 15.3, 1.0),      # the ledger-api blueprint's setup steps, the environment the session ran in
 ]
 STILL_FROM, STILL_AT = DESKTOP, 39.2  # source of the PNG still
 

@@ -4,7 +4,7 @@ A 21.6 s silent 4K60 clip in three shots joined by hard cuts: the local setup, t
 
 1. **Ghostty.** In `cs10b-ledger`, `tree`, `head` and `sed` show the real local files that Cloud setup sent: the `CLAUDE.md` rule, the `.claude/skills/cs10b-ledger-close` skill and the `.env` secret with its value masked.
 2. **Devin Desktop.** On the Sent Cloud setup run card, **Test with Devin** is clicked. A new cloud session starts for `thequantexplorer/ledger-api`. It checks each item that the run sent and reports `2 of 2 items work` (plugin `cs10b-ledger-api-claude`, secret `CS10B_LEDGER_API_KEY`).
-3. **Devin web app.** The same run in Customize > Cloud Setup shows both items as Created. A click on the secret opens Secrets, filtered to `CS10B_LEDGER_API_KEY`. Then the `ledger-api` blueprint, the environment the test session ran in, is shown with its last build.
+3. **Devin web app.** The same run in Customize > Cloud Setup shows both items as Created. A click on the secret opens Secrets, filtered to `CS10B_LEDGER_API_KEY`. Then the `ledger-api` blueprint, the environment the test session ran in, is shown at its setup steps (the `environment.yaml` editor).
 
 The repository already has a blueprint, so there is no Blueprint card in Desktop.
 
@@ -19,7 +19,7 @@ All footage is real and in dark mode, recorded on one 1920x1080@2x display. Ghos
 | `capture-local.sh` | Local shot: Ghostty full screen on the virtual display, real keystrokes |
 | `capture.sh` | Desktop shot: Desktop full screen on the virtual display, records, clicks Test with Devin |
 | `web.mjs` | Chrome DevTools helper: sign in, set page zoom, open a page |
-| `capture-web.sh` | Web shot: run page, click the secret, then the blueprint |
+| `capture-web.sh` | Web shot: run page, click the secret, then the blueprint's setup steps |
 | `edit.py` | Joins the three takes with hard cuts and speed-only retiming, libx264 4K60 export and PNG still |
 
 ```bash
