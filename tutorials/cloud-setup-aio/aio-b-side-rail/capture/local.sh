@@ -6,7 +6,7 @@ printf '\e[?25l\e[2J\e[H'
 while [ ! -f "$GO" ]; do sleep 0.05; done
 run() { printf '\e[1;32m$\e[0m \e[1m%s\e[0m\n' "$1"; sleep 0.3; eval "$1"; echo; sleep 0.45; }
 run "grep url .git/config"
-run "git ls-files | xargs"
+run "git ls-files -z | xargs -0"
 run "cat CLAUDE.md"
 run "grep -hE '^(name|description):' .claude/skills/*/SKILL.md"
 run "jq -c .mcpServers .mcp.json"
