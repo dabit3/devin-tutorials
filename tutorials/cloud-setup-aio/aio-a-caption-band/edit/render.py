@@ -15,7 +15,6 @@ FADE_IN, FADE_OUT, SLIDE = 0.45, 0.3, 18
 
 CAPTIONS = [
     "One command moves your local setup to Devin Cloud",
-    "It finds your skills, rules, MCPs and secrets",
     "Send your skills, rules and MCPs",
     "Send your secrets",
     "Send how your repo gets set up",

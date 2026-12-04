@@ -12,7 +12,7 @@ three-pill progress indicator (Desktop → Cloud → test). During the Cloud mon
 that take opens on a close-up of the message box and eases out to the full frame as the scan starts. Every other
 shot is a fixed full frame with only trims, speed-ups and hard cuts.
 
-Output: [`aio-a-caption-band.mp4`](aio-a-caption-band.mp4) (41 s, 3840×2160, 60 fps, H.264 High, yuv420p, no audio) and
+Output: [`aio-a-caption-band.mp4`](aio-a-caption-band.mp4) (40 s, 3840×2160, 60 fps, H.264 High, yuv420p, no audio) and
 [`still.png`](still.png). Raw footage is not committed.
 
 ## Capture (macOS)
@@ -50,7 +50,7 @@ Gotchas:
 cd edit
 swiftc -O gen.swift -o gen                       # renders canvas, mask, border, subtitle and progress layers
 python3 render.py ../capture/raw layers aio-a-caption-band.mp4
-python3 render.py ../capture/raw layers aio-a-caption-band.mp4 --still 25.6 still.png   # full-frame still
+python3 render.py ../capture/raw layers aio-a-caption-band.mp4 --still 24.6 still.png   # full-frame still
 ```
 
 `segments.json` lists `[source, start, end, speed, caption, beat, zoom?]`; captions and checklist items are in
