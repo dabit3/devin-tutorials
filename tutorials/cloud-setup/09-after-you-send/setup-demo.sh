@@ -2,9 +2,9 @@
 # Creates the demo project ~/repos/acme-legacy-billing with local agent files (fake values only).
 set -e
 P=~/repos/acme-legacy-billing
-mkdir -p "$P" && cd "$P"
-git init -q -b main 2>/dev/null || true
-git remote remove origin 2>/dev/null || true
+[ -e "$P" ] && { echo "$P already exists; move it away first" >&2; exit 1; }
+mkdir -p "$P"; cd "$P"
+git init -q -b main
 git remote add origin https://github.com/thequantexplorer/acme-legacy-billing.git
 mkdir -p src tests .claude/skills/cs09-invoice-audit .claude/agents
 cat > package.json <<'J'
@@ -59,11 +59,10 @@ CS09_DOCS_TOKEN=cs09-demo-token-not-real
 J
 printf 'node_modules\n.env\n' > .gitignore
 git add -A >/dev/null && git -c user.name=demo -c user.email=demo@example.com commit -qm "Initial billing service" 2>/dev/null || true
-M=~/.claude/projects/-Users-devin-repos-acme-legacy-billing/memory
+M=~/.claude/projects/$(printf '%s' "$P" | sed 's#[/.]#-#g')/memory
 mkdir -p "$M"
-cat > "$M/MEMORY.md" <<'J'
-- [cs09 test command](cs09-test-command.md) — run tests with npm test
-J
+L='- [cs09 test command](cs09-test-command.md) — run tests with npm test'
+grep -qxF -- "$L" "$M/MEMORY.md" 2>/dev/null || printf '%s\n' "$L" >> "$M/MEMORY.md"
 cat > "$M/cs09-test-command.md" <<'J'
 ---
 name: cs09 test command
