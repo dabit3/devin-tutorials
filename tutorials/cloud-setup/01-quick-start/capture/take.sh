@@ -6,7 +6,7 @@
 # UI zoom: "window.zoomLevel": 2 in ~/Library/Application Support/Devin/User/settings.json (CSS viewport
 # ~1333x750), so text reads at full frame. ~/.config/devin/config.json: {"version":1,"agent":
 # {"subagent_model":"swe-2-high"},"read_config_from":{"cloud":false}} (Blueprint draft; no personal hooks).
-# Waits between steps are long on purpose; edit.py cuts them out. Run web.sh next for the web app part.
+# Waits between steps are long on purpose; edit.py cuts them out. Run local.sh first and web.sh next.
 set -euo pipefail
 cd "$(dirname "$0")"
 SCREEN=${SCREEN:-1}   # avfoundation index of the virtual display (ffmpeg -f avfoundation -list_devices true -i "")

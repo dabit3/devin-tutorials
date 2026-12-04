@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
-"""Cut the two raw 4K takes into the final silent ~32 s video.
+"""Cut the three raw 4K takes into the final silent ~37 s video.
 
+Part 0 is the Ghostty take (capture/local.mkv): the local setup that gets sent.
 Part 1 is the Devin Desktop take (capture/take.mkv): /cloud-setup, then Send to
 Devin Cloud on each card. Part 2 is the web take (capture/web.mkv): the same
 items in app.devin.ai. Each shot is one fixed full frame: no crop, zoom or pan.
 Only time is edited (hard cuts, waiting sped up). Every pixel is recorded UI.
 SEGS are source times from these takes; retime them for new takes.
-usage: python3 edit.py capture/take.mkv capture/web.mkv out.mp4
+usage: python3 edit.py capture/local.mkv capture/take.mkv capture/web.mkv out.mp4
 """
 import os, subprocess, sys, tempfile
 
-DESK, WEB, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+LOCAL, DESK, WEB, OUT = sys.argv[1:5]
 FPS = 60
 
 # (source, start, end, speed). Hard cuts between segments.
 SEGS = [
+    (LOCAL, 0.60, 7.50, 2.3),    # repo, agent files, MCPs, secrets masked, memory: typing sped up
+    (LOCAL, 8.50, 10.00, 1.0),   # the whole local setup on screen
     (DESK, 7.40, 9.30, 1.0),     # session opens on /cloud-setup; cards + Bundled plugins panel
     (DESK, 55.00, 58.60, 4.0),   # Send to Devin Cloud: sending
     (DESK, 58.60, 59.40, 1.0),   # Sent + Cloud setup run card
