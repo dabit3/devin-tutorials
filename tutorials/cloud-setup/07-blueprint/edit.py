@@ -15,9 +15,7 @@ SEGS = [
     ('desktop.mp4', 26.6, 31.2, 1),   # open the card, read environment.yaml
     ('desktop.mp4', 32.4, 35.2, 1),   # Send to Devin Cloud
     ('desktop.mp4', 36.0, 38.8, 1),   # Sent
-    ('web-blueprint.mp4', 0.8, 5.6, 1),  # app.devin.ai: the Blueprint, Building snapshot
-    ('web-build.mp4', 0.5, 3.5, 1),      # the snapshot build, live logs for the repo
-    ('web-done.mp4', 0.5, 5.5, 1),       # build finished
+    ('web-blueprint.mp4', 0.5, 5.5, 1),  # app.devin.ai: the repo's Blueprint, its environment.yaml setup steps
 ]
 FADE = 0.35
 

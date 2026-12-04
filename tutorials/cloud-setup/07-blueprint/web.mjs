@@ -1,10 +1,10 @@
-// Records one fixed web shot of app.devin.ai. node web.mjs takes/web-build.mp4 <url> [seconds] [repo whose build logs to open] ['logs': filter to that repo and scroll to its logs]
+// Records one fixed web shot of app.devin.ai. node web.mjs takes/web-blueprint.mp4 <url> [seconds] [text of the element to scroll to the top, e.g. Advanced]
 // Chrome: separate signed-in profile, --force-dark-mode --remote-debugging-port=9336 --app=<url>, View > Enter Full Screen and Cmd+= to 150 % on the cs07 display.
 import { spawn } from 'child_process';
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
-const [out, url, secs = '7', repo, logs] = process.argv.slice(2);
+const [out, url, secs = '7', anchor] = process.argv.slice(2);
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ts = await (await fetch('http://127.0.0.1:9336/json')).json();
@@ -18,18 +18,10 @@ execFileSync('./mouse', ['move', '700', '600', '50']);   // pointer off the capt
 const cmd = method => new Promise(r => { pend[++id] = r; ws.send(JSON.stringify({ id, method })); });
 await cmd('Page.bringToFront'); await sleep(1500); // switch to Chrome's full-screen Space, away from Desktop's
 await ev(`location.href=${JSON.stringify(url)}`); await sleep(7000);
-if (repo) {
-  if (logs) {
-    await ev(`(()=>{const i=document.querySelector('input[placeholder="Filter repositories"]');i.focus();document.execCommand('insertText',false,${JSON.stringify(repo)})})()`);
-    await sleep(800);
-  }
-  await ev(`(()=>{const e=[...document.querySelectorAll('main *')].filter(e=>e.childElementCount===0&&e.innerText?.trim().endsWith(${JSON.stringify(repo)})).pop();(e.closest('button,a,[role=button],[role=option],li')||e).click()})()`);
-  await sleep(2500);
-  if (logs) {
-    await ev(`[...document.querySelectorAll('main *')].find(e=>e.childElementCount===0&&e.innerText?.trim()==='Build logs').scrollIntoView({block:'start'})`);
-    await ev(`[...document.querySelectorAll('main *')].filter(e=>e.innerText?.includes('exit_code')&&e.scrollHeight>e.clientHeight+20&&/auto|scroll/.test(getComputedStyle(e).overflowY)).sort((a,b)=>a.innerText.length-b.innerText.length)[0].scrollTop=0`);
-    await sleep(800);
-  }
+if (anchor) {
+  await ev(`[...document.querySelectorAll('main *')].find(e=>e.childElementCount===0&&e.innerText?.trim()===${JSON.stringify(anchor)}).scrollIntoView({block:'start'})`);
+  await ev(`document.querySelector('button[aria-label="Close terminal"]')?.click()`);
+  await sleep(1000);
 }
 await ev(`document.activeElement&&document.activeElement.blur()`);
 const ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'avfoundation', '-capture_cursor', '1', '-framerate', '60',
