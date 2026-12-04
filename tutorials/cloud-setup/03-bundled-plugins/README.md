@@ -33,4 +33,6 @@ python3 edit.py raw/take.mp4 cs03-bundled-plugins.mp4   # SEGS are offsets from 
 Demo project: a small `acme-legacy-billing` repo with `CLAUDE.md`, `.claude/skills|agents|commands`, `.mcp.json` (a local `invoice-tools` MCP), `AGENTS.md`,
 `.agents/skills`, `GEMINI.md`, `~/.codex/AGENTS.md`, and a `.env` with fake values only. The agent files are untracked.
 `origin` is a connected repo that already has a blueprint (`thequantexplorer/fairshare-api`), so `/cloud-setup` shows no Blueprint card.
-Its plugin names were not in Devin Cloud yet, so no row shows an "already in Devin" badge. Raw footage is not committed.
+For the take, the hooks of an installed plugin (`security-guidance`) were turned off in this Mac's local plugin cache
+(`~/.local/share/devin/cli/plugins_cache`), so no "Ran hook" line shows. They were turned back on after the take.
+The plugin names were not in Devin Cloud yet (I deleted my earlier copies first), so no row shows an "already in Devin" badge. Raw footage is not committed.
