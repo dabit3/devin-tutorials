@@ -68,6 +68,14 @@ function main() {
   const leadIn = Math.max(0, Math.min(2.0, rawDur - endCapture));
   const at = (t) => Math.max(0, Math.min(rawDur, leadIn + t));
 
+  const clickSendAt = at(ev.click_send ?? 13.4);
+  const sendConfirmAt =
+    ev.sent_confirmed != null
+      ? at(ev.sent_confirmed)
+      : hasSentTail
+        ? rawDur
+        : Math.max(clickSendAt + 0.2, rawDur - 1.5);
+
   // Part 1: Devin Desktop beats [startSec, endSec, maxOutputSec]
   const desktopBeats = [
     [at(0.0),                           at(ev.click_plugin_row ?? 1.0),    1.0],  // Clean Frame 0: Bundled plugins list
@@ -78,12 +86,12 @@ function main() {
     [at(ev.click_add_skill ?? 8.8),     at(ev.select_added_skill ?? 9.8),  1.0],  // Open Skills +Add dropdown
     [at(ev.select_added_skill ?? 9.8),  at(ev.click_remove_skill ?? 11.0), 1.3],  // Add /cs04e-release-notes
     [at(ev.click_remove_skill ?? 11.0), at(ev.click_done ?? 12.2),         1.4],  // Remove /cs04e-legacy-lint
-    [at(ev.click_done ?? 12.2),         at(ev.click_send ?? 13.4),         1.2],  // Done -> updated Bundled plugins list
-    [at(ev.click_send ?? 13.4),         at(ev.sent_confirmed ?? rawDur),   0.9],  // Trim network wait while Sending...
+    [at(ev.click_done ?? 12.2),         clickSendAt,                       1.2],  // Done -> updated Bundled plugins list
+    [clickSendAt,                       sendConfirmAt,                     0.9],  // Trim network wait while Sending...
   ].filter(([s, e]) => e - s > 0.05);
 
-  if (!hasSentTail && rawDur - at(ev.sent_confirmed ?? rawDur) > 0.2) {
-    desktopBeats.push([at(ev.sent_confirmed), rawDur, 1.5]);
+  if (!hasSentTail && rawDur - sendConfirmAt > 0.2) {
+    desktopBeats.push([sendConfirmAt, rawDur, 1.5]);
   }
 
   // Part 2: Devin Cloud web app beats
