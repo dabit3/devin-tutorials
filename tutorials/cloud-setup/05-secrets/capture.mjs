@@ -164,12 +164,12 @@ await sleep(600);
 const availableSecrets = await getAvailableSecrets();
 const primarySecret =
   process.env.SECRET_1 ||
-  (availableSecrets.includes('CS05_STRIPE_API_KEY') ? 'CS05_STRIPE_API_KEY' : availableSecrets[0]);
+  (availableSecrets.includes('CS05_PAYMENT_API_KEY') ? 'CS05_PAYMENT_API_KEY' : availableSecrets[0]);
 const secondarySecret =
   process.env.SECRET_2 ||
-  (availableSecrets.includes('CS05_WEBHOOK_SIGNING_SECRET') &&
-  primarySecret !== 'CS05_WEBHOOK_SIGNING_SECRET'
-    ? 'CS05_WEBHOOK_SIGNING_SECRET'
+  (availableSecrets.includes('CS05_WEBHOOK_TOKEN') &&
+  primarySecret !== 'CS05_WEBHOOK_TOKEN'
+    ? 'CS05_WEBHOOK_TOKEN'
     : availableSecrets.find(name => name !== primarySecret));
 if (!primarySecret || !secondarySecret || primarySecret === secondarySecret) {
   throw new Error(

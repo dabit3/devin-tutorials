@@ -19,8 +19,8 @@ Create a local project with fake `.env` and `.env.local` files before running `/
 
 ```env
 # .env
-CS05_STRIPE_API_KEY=sk_test_demo_cs05_8c7b6a5f4e3d2c1b0a9f8e7d
-CS05_WEBHOOK_SIGNING_SECRET=whsec_demo_cs05_3f2e1d0c9b8a7f6e5d4c3b2a
+CS05_PAYMENT_API_KEY=sk_test_demo_cs05_9f8e7d6c5b4a3f2e1d0c9b8a
+CS05_WEBHOOK_TOKEN=whsec_demo_cs05_4a3b2c1d0e9f8a7b6c5d4e3f
 CS05_DATABASE_URL=postgres://demo:cs05_local_pass@localhost:5432/checkout_dev
 ```
 
