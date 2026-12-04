@@ -43,7 +43,9 @@ function getJson(url) {
 
 async function connectCDP() {
   const pages = await getJson(`${CDP_URL}/json/list`);
-  const target = pages.find((p) => p.type === "page");
+  const target =
+    pages.find((p) => p.type === "page" && (p.url || "").includes("app.devin.ai")) ||
+    pages.find((p) => p.type === "page");
   if (!target) throw new Error("No Chrome page target found");
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((res, rej) => {
