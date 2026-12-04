@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * Tutorial 04: Edit a bundled plugin (/cloud-setup -> Devin Cloud)
+ * Tutorial 04: Edit a bundled plugin (Local setup -> /cloud-setup -> Devin Cloud)
  * Post-production renderer:
+ *   - Reads $OUT_DIR/cs04e-ghostty-raw.mp4 (3840x2160 real Ghostty capture of local skills & rules)
  *   - Reads $OUT_DIR/cs04e-raw.mp4 (3840x2160 real Devin Desktop capture at fixed full-screen framing)
  *   - Optionally reads $OUT_DIR/cs04e-sent-tail.mp4 if the Sent confirmation tail was captured separately
  *   - Reads $OUT_DIR/cs04e-cloud-raw.mp4 (3840x2160 real frameless Devin Cloud web app capture)
  *   - Normalizes VFR captures to CFR 60fps before beat trimming/speed-ups
- *   - Hard-cuts from Devin Desktop (after Sent confirmation) to Devin Cloud web app
+ *   - Hard-cuts: Ghostty local setup -> Devin Desktop /cloud-setup -> Devin Cloud web app
  *   - Zero digital zoom, zero crop, zero pan (single fixed 16:9 full-screen framing per shot)
  *   - Adds a minimal 3px bottom progress hairline animated with elapsed time `t`
  *   - Outputs:
@@ -20,6 +21,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 const OUT_DIR = process.env.OUT_DIR || path.join(os.homedir(), ".cache", "cs04e-capture");
+const GHOSTTY_RAW_MP4 = process.env.GHOSTTY_RAW_MP4 || path.join(OUT_DIR, "cs04e-ghostty-raw.mp4");
 const RAW_MP4 = process.env.RAW_MP4 || path.join(OUT_DIR, "cs04e-raw.mp4");
 const EVENTS_JSON = process.env.EVENTS_JSON || path.join(OUT_DIR, "cs04e-events.json");
 const SENT_TAIL_MP4 = process.env.SENT_TAIL_MP4 || path.join(OUT_DIR, "cs04e-sent-tail.mp4");
@@ -42,6 +44,9 @@ function probeDuration(file) {
 }
 
 function main() {
+  if (!fs.existsSync(GHOSTTY_RAW_MP4)) {
+    throw new Error(`Missing Ghostty opening capture: ${GHOSTTY_RAW_MP4}`);
+  }
   if (!fs.existsSync(RAW_MP4)) {
     throw new Error(`Missing Desktop raw capture: ${RAW_MP4}`);
   }
@@ -49,6 +54,7 @@ function main() {
     throw new Error(`Missing Devin Cloud raw capture: ${CLOUD_RAW_MP4}`);
   }
 
+  const ghosttyDur = probeDuration(GHOSTTY_RAW_MP4);
   const rawDur = probeDuration(RAW_MP4);
   const eventsData = fs.existsSync(EVENTS_JSON)
     ? JSON.parse(fs.readFileSync(EVENTS_JSON, "utf8"))
@@ -64,6 +70,14 @@ function main() {
     : { events: [] };
   const cev = Object.fromEntries(cloudEventsData.events.map((e) => [e.name, e.t]));
 
+  // Part 0: Ghostty opening shot (~4.3s: fast typing of ls + head -> 1.9s hold on local skills & rules)
+  const gHoldStart = Math.max(0.5, ghosttyDur - 2.1);
+  const gTypeStart = Math.min(1.0, Math.max(0.0, gHoldStart - 1.0));
+  const ghosttyBeats = [
+    [gTypeStart, gHoldStart, 2.4],
+    [gHoldStart, ghosttyDur, 1.9],
+  ].filter(([s, e]) => e - s > 0.05);
+
   const endCapture = ev.end_capture ?? rawDur;
   const leadIn = Math.max(0, Math.min(2.0, rawDur - endCapture));
   const at = (t) => Math.max(0, Math.min(rawDur, leadIn + t));
@@ -78,7 +92,7 @@ function main() {
 
   // Part 1: Devin Desktop beats [startSec, endSec, maxOutputSec]
   const desktopBeats = [
-    [at(0.0),                           at(ev.click_plugin_row ?? 1.0),    1.0],  // Clean Frame 0: Bundled plugins list
+    [at(0.0),                           at(ev.click_plugin_row ?? 1.0),    1.0],  // Bundled plugins list
     [at(ev.click_plugin_row ?? 1.0),    at(ev.click_edit ?? 2.1),          1.1],  // Open plugin detail panel
     [at(ev.click_edit ?? 2.1),          at(ev.type_name ?? 3.5),           1.1],  // Open Edit form & clear name
     [at(ev.type_name ?? 3.5),           at(ev.click_save ?? 7.5),          3.4],  // Type name, description & logo URL
@@ -100,13 +114,13 @@ function main() {
   const cat = (t) => Math.max(0, Math.min(cloudDur, cloudLeadIn + t));
   const cloudClick = cat(cev.click_cloud_plugin ?? 1.6);
   const cloudBeats = [
-    [cat(0.15),   cloudClick,              1.6], // Clean filtered Plugins list: cs04e-ledger-toolkit Installed for you
-    [cloudClick,  Math.min(cloudDur, cloudClick + 4.8), 4.6], // Open plugin detail drawer: logo, name, description, skills, rules
+    [cat(0.15),   cloudClick,                            1.6], // Clean filtered Plugins list: cs04e-ledger-toolkit Installed for you
+    [cloudClick,  Math.min(cloudDur, cloudClick + 4.8),  4.6], // Open plugin detail drawer: logo, name, description, skills, rules
   ].filter(([s, e]) => e - s > 0.05);
 
   // Build FFmpeg inputs and filter_complex
-  const inputs = ["-i", RAW_MP4];
-  let nextInputIdx = 1;
+  const inputs = ["-i", GHOSTTY_RAW_MP4, "-i", RAW_MP4];
+  let nextInputIdx = 2;
   let sentTailInputIdx = -1;
   if (hasSentTail) {
     sentTailInputIdx = nextInputIdx++;
@@ -119,9 +133,23 @@ function main() {
   const concatInputs = [];
   let totalDur = 0;
 
-  // Desktop main beats
+  // Part 0: Ghostty opening beats
+  const gSplit = ghosttyBeats.map((_, i) => `[g_in${i}]`).join("");
+  filterParts.push(`[0:v]fps=${FPS},scale=${W}:${H}:flags=lanczos,split=${ghosttyBeats.length}${gSplit}`);
+  ghosttyBeats.forEach(([s, e, maxOut], idx) => {
+    const srcDur = e - s;
+    const outDur = Math.min(srcDur, maxOut);
+    const speedFactor = outDur / srcDur;
+    totalDur += outDur;
+    filterParts.push(
+      `[g_in${idx}]trim=start=${s.toFixed(3)}:end=${e.toFixed(3)},setpts=(PTS-STARTPTS)*${speedFactor.toFixed(5)}[gs${idx}]`
+    );
+    concatInputs.push(`[gs${idx}]`);
+  });
+
+  // Part 1: Devin Desktop main beats
   const dSplit = desktopBeats.map((_, i) => `[d_in${i}]`).join("");
-  filterParts.push(`[0:v]fps=${FPS},scale=${W}:${H}:flags=lanczos,split=${desktopBeats.length}${dSplit}`);
+  filterParts.push(`[1:v]fps=${FPS},scale=${W}:${H}:flags=lanczos,split=${desktopBeats.length}${dSplit}`);
   desktopBeats.forEach(([s, e, maxOut], idx) => {
     const srcDur = e - s;
     const outDur = Math.min(srcDur, maxOut);
@@ -145,7 +173,7 @@ function main() {
     concatInputs.push(`[dtail]`);
   }
 
-  // Hard cut -> Devin Cloud web app beats
+  // Part 2: Devin Cloud web app beats
   const cSplit = cloudBeats.map((_, i) => `[c_in${i}]`).join("");
   filterParts.push(`[${cloudInputIdx}:v]fps=${FPS},scale=${W}:${H}:flags=lanczos,split=${cloudBeats.length}${cSplit}`);
   let stillTime = totalDur + 3.0;
@@ -154,7 +182,6 @@ function main() {
     const outDur = Math.min(srcDur, maxOut);
     const speedFactor = outDur / srcDur;
     if (idx === cloudBeats.length - 1) {
-      // Extract still from the clean settled Devin Cloud plugin detail drawer
       stillTime = totalDur + outDur * 0.65;
     }
     totalDur += outDur;
@@ -176,7 +203,7 @@ function main() {
 
   const filterComplex = filterParts.join(";");
   console.log(
-    `Rendering ${totalDur.toFixed(2)}s fixed-frame 4K 60fps H.264 MP4 (${concatInputs.length} beats: Desktop -> hard cut -> Devin Cloud) -> ${OUT_MP4}`
+    `Rendering ${totalDur.toFixed(2)}s fixed-frame 4K 60fps H.264 MP4 (${concatInputs.length} beats: Ghostty -> Desktop -> Devin Cloud) -> ${OUT_MP4}`
   );
   execFileSync(
     "ffmpeg",
