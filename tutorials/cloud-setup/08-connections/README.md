@@ -41,7 +41,7 @@ clang -framework Foundation -framework CoreGraphics mouse.m -o mouse
 ffmpeg -f avfoundation -list_devices true -i ''   # find the virtual display index
 # Ghostty: open -na Ghostty --args --config-default-files=false --config-file=$PWD/ghostty.conf, full screen on the
 # virtual display, frontmost, at an empty prompt in the project folder.
-SCREEN=1 MOUSE=./mouse node local.mjs   # writes local.mov and local.json
+SCREEN=1 MOUSE=./mouse PROJECT=<project folder> node local.mjs   # writes local.mov and local.json
 SCREEN=1 WEB_PORT=29229 WEB_PID=<chrome pid> REPO=orbit-demo MCP_QUERY=asana PLUGIN=mcp-server-dev node record.mjs   # writes raw.mov and raw.json (marks)
 python3 edit.py raw.mov connections.mp4 raw.mov local.mov   # or pass web.mov from a web-only retake as the third argument
 ```
