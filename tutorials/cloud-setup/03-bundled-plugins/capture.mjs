@@ -4,11 +4,12 @@
 // Records the 4K virtual display with ffmpeg and logs event times to raw/take.events.json (edit.py cuts on them).
 import { spawn, execFileSync } from 'child_process'; import fs from 'fs'; import path from 'path';
 import puppeteer from 'puppeteer-core';
-const OX = 1600, OY = 0, K = 1.44, WK = 1.5, DEV = +(process.env.DEV || 1), OUT = process.env.OUT || 'raw/take.mp4';
+const OX = 1600, OY = 0, K = 1.44, WK = 1.5, DEV = +(process.env.DEV || 1);
 const WEB = process.env.WEB || 'http://127.0.0.1:29230', WEB_PID = process.env.WEB_PID, ORG = process.env.ORG || 'thequantexplorer', REPO = process.env.REPO || 'fairshare', WEB_ONLY = !!process.env.WEB_ONLY;
+const OUT = process.env.OUT || (WEB_ONLY ? 'raw/web.mp4' : 'raw/take.mp4');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9335', defaultViewport: null });
-const p = (await b.pages()).find(p => p.url().includes('workbench'));
+const b = WEB_ONLY ? null : await puppeteer.connect({ browserURL: 'http://127.0.0.1:9335', defaultViewport: null });
+const p = b && (await b.pages()).find(p => p.url().includes('workbench'));
 const wb = await puppeteer.connect({ browserURL: WEB, defaultViewport: null });
 const w = (await wb.pages()).find(p => p.url().startsWith('https://app.devin.ai'));
 const mouse = (...a) => execFileSync('tools/mouse', a.map(String));
@@ -65,5 +66,5 @@ await until(10000, () => w.evaluate(() => [...document.querySelectorAll('[role=d
 await sleep(500); mouse('move', OX + 1180 * WK, OY + 640 * WK, 1.0); await sleep(2500); log('end');
 ff.stdin.write('q'); await new Promise(r => ff.on('exit', r));
 fs.writeFileSync(OUT.replace(/\.mp4$/, '.events.json'), JSON.stringify(ev, null, 1));
-fs.writeFileSync(OUT.replace(/\.mp4$/, '.after.txt'), await text() + '\n=====\n' + await w.evaluate(() => document.body.innerText));
-b.disconnect(); wb.disconnect();
+fs.writeFileSync(OUT.replace(/\.mp4$/, '.after.txt'), (p ? await text() : '') + '\n=====\n' + await w.evaluate(() => document.body.innerText));
+b?.disconnect(); wb.disconnect();
