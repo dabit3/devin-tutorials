@@ -1,5 +1,5 @@
 // Drive app.devin.ai in the demo Chrome over CDP (port 29229) and log action times to web_events.log.
-// node web.mjs nav <url> | click "<exact text>" | click x,y | type <text> | wheel <dy> | eval <js> | mark <name>
+// node web.mjs nav <url> | click "<exact text>" | click x,y | type <text> | wheel <dy> | scroll <px> | eval <js> | mark <name>
 import { appendFileSync } from 'node:fs';
 const [cmd, arg] = process.argv.slice(2);
 const t = (await (await fetch('http://127.0.0.1:29229/json')).json()).find(x => x.type === 'page');
@@ -18,6 +18,7 @@ else if (cmd === 'click') {
   await mouse(...p);
 } else if (cmd === 'type') { for (const ch of arg) { await send('Input.dispatchKeyEvent', { type: 'keyDown', text: ch, key: ch }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch }); await sleep(45); } }
 else if (cmd === 'wheel') { await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 640, y: 400, deltaX: 0, deltaY: +arg }); }
+else if (cmd === 'scroll') console.log(await ev(`(()=>{const e=[...document.querySelectorAll('div')].filter(e=>/auto|scroll/.test(getComputedStyle(e).overflowY)&&e.scrollHeight>e.clientHeight+20&&!e.closest('.monaco-editor')).sort((a,b)=>b.clientHeight-a.clientHeight)[0]; if(!e)return null; e.scrollTop=${+arg}; return e.scrollTop})()`));
 else if (cmd === 'park') { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1270, y: 710 }); }
 else if (cmd === 'eval') console.log(await ev(arg));
 else if (cmd === 'mark') log(arg);
