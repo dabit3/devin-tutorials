@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""edit.py DESKTOP.mp4 WEB.mp4 OUT.mp4 STILL.png: join two fixed full-frame 4K60 takes.
+"""edit.py LOCAL.mp4 DESKTOP.mp4 WEB.mp4 OUT.mp4 STILL.png: join three fixed full-frame 4K60 takes.
 
 Every output frame is a whole, unscaled source frame: no crop, zoom or pan.
 The edit only picks source times and playback speed; shots meet on hard cuts.
 """
 import subprocess, sys
 
-DESKTOP, WEB, OUT, STILL = sys.argv[1:5]
+LOCAL, DESKTOP, WEB, OUT, STILL = sys.argv[1:6]
 W, H, FPS = 3840, 2160, 60
 # (take, source start s, source end s, speed)
 SEGMENTS = [
+    (LOCAL, 0.6, 7.2, 2.0),      # Ghostty: the local skill, rule and .env secret (value masked)
+    (LOCAL, 7.2, 8.7, 1.0),
     (DESKTOP, 1.0, 3.6, 1.0),    # Desktop: click Test with Devin on the Cloud setup run card
     (DESKTOP, 3.6, 37.3, 7.5),   # the cloud session works through each sent item
     (DESKTOP, 37.3, 39.4, 1.0),  # its report: 2 of 2 items work
