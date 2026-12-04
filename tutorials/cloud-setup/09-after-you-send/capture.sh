@@ -24,10 +24,13 @@ until [ "$(build)" = "Last built" ]; do sleep 10; done; stop
 VD=1 ./rec.sh "$RAW/env2.mov" & sleep 5; stop
 
 # 2. Web app: each item where it now lives in Devin Cloud.
+# web.marks records when each page is ready (seconds into web.mov); edit.py cuts from those marks.
 node web.mjs plugin
-VD=1 ./rec.sh "$RAW/web.mov" & sleep 4
-node web.mjs secrets; sleep 4
-node web.mjs memory; sleep 4; stop
+VD=1 ./rec.sh "$RAW/web.mov" & now() { python3 -c "import time; print(time.time())"; }; T0=$(now); sleep 4
+mark() { python3 -c "print('$1', round($(now) - $T0, 2))" >> "$RAW/web.marks"; }
+: > "$RAW/web.marks"
+node web.mjs secrets; mark secrets; sleep 4
+node web.mjs memory; mark memory; sleep 4; stop
 
 # 3. Desktop: open the run from its card and scroll the per-item results.
 osascript -e 'tell application "Devin" to activate'; /tmp/mouse move 2900 1500 0.2

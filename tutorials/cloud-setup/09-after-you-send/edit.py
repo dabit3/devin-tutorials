@@ -4,11 +4,12 @@
 import subprocess, sys
 raw, out = sys.argv[1], sys.argv[2]
 TAKES = ["desk", "web", "env", "env2"]
+MARK = {k: float(v) + 0.3 for k, v in (l.split() for l in open(f"{raw}/web.marks"))}  # capture.sh: page ready
 SEGS = [  # (take, start, end, speed)
     ("desk", 1.5, 3.9, 1), ("desk", 3.9, 6.4, 1), ("desk", 6.4, 8.8, 3), ("desk", 8.8, 11.4, 1),  # run page
     ("web", 0.6, 3.4, 1),     # Customize > Plugins: cs09-payments-kit
-    ("web", 11.2, 14.2, 1),   # Settings > Secrets: CS09_WEBHOOK_SECRET
-    ("web", 23.0, 26.0, 1),   # Customize > Memory: cs09-release-checklist
+    ("web", MARK["secrets"], MARK["secrets"] + 3, 1),   # Settings > Secrets: CS09_WEBHOOK_SECRET
+    ("web", MARK["memory"], MARK["memory"] + 3, 1),   # Customize > Memory: cs09-release-checklist
     ("env", 5.0, 7.5, 1),     # Blueprint: Building snapshot
     ("env2", 0.3, 4.6, 1),    # Blueprint: Last built
 ]
