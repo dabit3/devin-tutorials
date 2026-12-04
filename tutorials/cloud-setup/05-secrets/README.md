@@ -5,11 +5,13 @@ Short, silent 4K 60fps dark-mode tutorial demonstrating the `/cloud-setup` **Sec
 - Secrets discovered locally are grouped by source file (`.env`, `.env.local`) and start unselected.
 - Clicking a secret opens its detail view with the value masked; clicking the eye icon reveals the local value without uploading it.
 - Selecting only the secrets you want and clicking **Send to Devin Cloud** sends only those selected values.
+- A hard cut to the Devin Cloud web app (`Settings -> Secrets -> Myself`) confirms the two selected secrets now live in Devin Cloud with their values hidden/redacted, while unselected local secrets are not present.
 
 ## Files
 
 - `capture.mjs` — Drives the real Devin Desktop `/cloud-setup secrets` UI over CDP (`port 9335`) in fullscreen dark mode (`window.zoomLevel: 2`) on a 3840x2160 HiDPI macOS virtual display, capturing native 4K 60fps footage via `avfoundation` and logging exact cursor/click timestamps.
-- `render.py` — Keeps one fixed full-screen 16:9 framing (zero digital zoom, crop, or pan), composites a minimal monochrome 4K cursor with subtle click ripples, and encodes the silent `3840x2160` 60fps H.264 MP4 and a full-frame PNG still.
+- `capture_cloud.mjs` — Drives the real Devin Cloud web app Secrets settings page (`app.devin.ai/org/<org>/settings/secrets?tab=personal`) over Chrome CDP (`port 9336`) in fullscreen `--app` dark mode at matching 144% zoom (`zoom_level: 2.0`), showing the sent secrets (value redacted) and verifying an unselected secret is absent.
+- `render.py` — Keeps one fixed full-screen 16:9 framing per shot (zero digital zoom, crop, or pan), hard-cuts from Desktop to Devin Cloud, composites a minimal monochrome 4K cursor with subtle click ripples, and encodes the silent `3840x2160` 60fps H.264 MP4 and a full-frame PNG still.
 
 ## Demo Fixture (Fake Values Only)
 
@@ -33,9 +35,12 @@ If your demo project uses different fake secret names, `capture.mjs` automatical
 ## Reproducing
 
 ```bash
-# 1. Capture raw 4K 60fps take from Devin Desktop (dark mode, fullscreen, window.zoomLevel 2)
+# 1. Capture raw 4K 60fps Desktop take (dark mode, fullscreen, window.zoomLevel 2)
 OUT_DIR=/tmp/cs05_work node capture.mjs
 
-# 2. Render final silent 4K 60fps MP4 + full-frame PNG still
+# 2. Capture raw 4K 60fps Devin Cloud web app take (fullscreen --app, dark mode, zoom_level 2.0)
+OUT_DIR=/tmp/cs05_work node capture_cloud.mjs
+
+# 3. Render combined silent 4K 60fps MP4 (Desktop -> hard cut -> Devin Cloud) + full-frame PNG still
 python3 render.py /tmp/cs05_work /tmp/cs05_work/05-secrets.mp4 /tmp/cs05_work/05-secrets-still.png
 ```
