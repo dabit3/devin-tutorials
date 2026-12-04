@@ -27,7 +27,7 @@ Run in this order: `local.sh`, `take.sh`, `web.sh`, `test.sh`.
 - `capture/virtual-display.m`: adds a 1920x1080 HiDPI (3840x2160) display for the capture.
 - `capture/mouse.m`: moves and clicks the real cursor (CoreGraphics), so the clicks are recorded.
 - `capture/drv.mjs`, `capture/act.mjs`: drive Devin Desktop over CDP (port 9335), click through `mouse`, and log action times.
-- `capture/take.sh`: the Desktop take, with cursor → `take.mkv`. In the recorded footage the Blueprint send is a second take of the same session from its Blueprint step (`take_b.mkv`).
+- `capture/take.sh`: the Desktop take, with cursor → `take.mkv`. The Blueprint step goes to a second file, `take_b.mkv`.
 - `capture/web.mjs`, `capture/web.sh`: drive Chrome over CDP (port 29229) through the run, plugin, secrets and Blueprint pages → `web.mkv`. It waits until the run shows **Ready**.
 - `capture/test.sh`: back in Desktop, clicks **Test with Devin** and records the new cloud session until it reports → `test.mkv`, then runs `capture/report.sh`: the report table's top (Blueprint and plugin rows), then its end (`N of N items work`) → `report.mkv`.
 - `edit.py`: cuts the takes into the final H.264 MP4 (`python3 edit.py capture/local.mkv capture/take.mkv capture/take_b.mkv capture/web.mkv capture/test.mkv capture/report.mkv out.mp4`).

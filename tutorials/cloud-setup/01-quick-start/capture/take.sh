@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One real take of the quick start in Devin Desktop (dark theme), recorded at 3840x2160@60.
+# The real Devin Desktop takes of the quick start (take.mkv, then take_b.mkv from the Blueprint step), dark theme, recorded at 3840x2160@60.
 # Prereqs: virtual-display running (clang -fobjc-arc -framework Foundation -framework CoreGraphics
 # virtual-display.m -o vd && ./vd &), Devin Desktop started with --remote-debugging-port=9335 and
 # full screen on that display, sidebar hidden, Home open on a Local session for the project folder (~/repos/cs01f-ledger).
@@ -28,6 +28,9 @@ node act.mjs click "Send to Devin Cloud" send_plugins; sleep 4; node act.mjs par
 node act.mjs mark secrets; sleep 2
 for y in 260 316; do node act.mjs click 786,$y secret; sleep 1.2; done            # the two .env secrets (fake values)
 sleep 1.5; node act.mjs click "Send to Devin Cloud" send_secrets; sleep 4; node act.mjs park 1100,420; sleep 20
-node act.mjs mark blueprint; sleep 3
+kill -INT $FF; wait $FF || true                                                  # Blueprint step: its own take
+ffmpeg -loglevel error -y -f avfoundation -capture_cursor 1 -framerate 60 -pixel_format nv12 -i "$SCREEN:none" \
+  -c:v h264_videotoolbox -b:v 45M -g 60 take_b.mkv & FF=$!
+sleep 0.3; node act.mjs mark blueprint; sleep 3
 node act.mjs click "Send to Devin Cloud" send_blueprint; sleep 4; node act.mjs park 1100,420; sleep 10
 node act.mjs mark end_hold; sleep 4
