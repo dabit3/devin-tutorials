@@ -16,7 +16,7 @@ node web.mjs nav "$ORG/customize?tab=cloud-setup"
 RUN=$(node web.mjs eval "[...document.querySelectorAll('a')].find(a=>a.href.includes('run=')&&a.innerText.includes('${REPO#*/}'))?.href")
 [ -n "$RUN" ] && [ "$RUN" != undefined ] || { echo "no run for $REPO"; exit 1; }
 node web.mjs nav "$RUN"
-until [ "$(node web.mjs eval "document.body.innerText.includes('The environment is building')")" = false ]; do
+until [ "$(node web.mjs eval "(t=>t.includes('Ready')&&!t.includes('The environment is building'))(document.body.innerText)")" = true ]; do
   sleep 20; node web.mjs nav "$RUN"                                # wait for the environment to be ready
 done
 node web.mjs park
