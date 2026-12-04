@@ -286,22 +286,33 @@ events.marks.select1 = await clickBox(chkStripe, 500, 180, 480, 'select_stripe')
 events.marks.select2 = await clickBox(chkWebhook, 440, 180, 620, 'select_webhook');
 
 // --- BEAT 3: Click "Send to Devin Cloud" ---
+const countConfirmations = () =>
+  evalJS(`(() => {
+    const txt = document.body.innerText || '';
+    const runs = (txt.match(/Cloud setup run/g) || []).length;
+    const sents = (txt.match(/\\bSent\\b/g) || []).length;
+    const hasTwoSent = txt.includes('2 sent') || txt.includes('Sent to Devin Cloud');
+    return { runs, sents, hasTwoSent };
+  })()`);
+
+const beforeSend = await countConfirmations();
 const sendBtn = await getBoxByText('Send to Devin Cloud', 'button');
 if (!sendBtn) throw new Error('Send to Devin Cloud button not found');
 events.boxes.sendBtn = to4k(sendBtn);
 
 events.marks.sendClick = await clickBox(sendBtn, 620, 260, 300, 'send_to_cloud');
 
-// Wait for real Sent confirmation on screen (up to 25s)
+// Wait for a NEW Sent confirmation after clicking Send (ignoring earlier chat text)
 events.marks.sendConfirmed = null;
 for (let i = 0; i < 100; i++) {
   await sleep(250);
-  const txt = await evalJS('document.body.innerText');
+  const afterSend = await countConfirmations();
+  const sendStillVisible = Boolean(await getBoxByText('Send to Devin Cloud', 'button'));
   if (
-    txt.includes('2 sent') ||
-    txt.includes('Sent to Devin Cloud') ||
-    txt.includes('Cloud setup run') ||
-    /\bSent\b/.test(txt)
+    !sendStillVisible &&
+    (afterSend.runs > beforeSend.runs ||
+      afterSend.sents > beforeSend.sents ||
+      (afterSend.hasTwoSent && !beforeSend.hasTwoSent))
   ) {
     events.marks.sendConfirmed = nowSec();
     console.log('Confirmed sent at', events.marks.sendConfirmed, 's');
