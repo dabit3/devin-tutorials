@@ -24,7 +24,8 @@ clang -framework Foundation -framework CoreGraphics vdisplay.m -o vdisplay && ./
 clang -framework Foundation -framework CoreGraphics mouse.m -o mouse
 # Devin Desktop: dark theme, full screen on the virtual display, started with
 # --remote-debugging-port=9335, project folder open in a Local session.
-node record.mjs            # writes raw.mov and raw.json (timings)
+ffmpeg -f avfoundation -list_devices true -i ''   # find the virtual display index
+SCREEN=1 node record.mjs   # writes raw.mov and raw.json (timings)
 python3 edit.py raw.mov connections.mp4
 ```
 

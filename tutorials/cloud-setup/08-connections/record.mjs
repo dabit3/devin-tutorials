@@ -26,7 +26,7 @@ await clickAt({ x: box.x + 200, y: box.y }, 300); await sleep(300); mouse('move'
 await c.ev(() => document.querySelector('[contenteditable=true], textarea').focus());
 
 // --- record
-const ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'avfoundation', '-capture_cursor', '1', '-framerate', '60', '-pixel_format', 'nv12', '-i', '1:none',
+const ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'avfoundation', '-capture_cursor', '1', '-framerate', '60', '-pixel_format', 'nv12', '-i', `${process.env.SCREEN || '1'}:none`,
   '-c:v', 'h264_videotoolbox', '-b:v', '40M', '-pix_fmt', 'yuv420p', OUT], { stdio: ['pipe', 'inherit', 'inherit'] }); globalThis.ff = ff;
 T0 = Date.now(); await sleep(1500); mark('start');
 for (const ch of '/cloud-setup') { await c.send('Input.insertText', { text: ch }); await sleep(55); }
