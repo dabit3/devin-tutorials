@@ -12,8 +12,11 @@ import path from 'path';
 const CDP_BASE = process.env.CDP || 'http://127.0.0.1:9335';
 const AVF_INDEX = process.env.AVF_INDEX || '1';
 const OUT_DIR = process.env.OUT_DIR || '/tmp/cs05_work';
+const outDirExisted = fs.existsSync(OUT_DIR);
 fs.mkdirSync(OUT_DIR, { recursive: true, mode: 0o700 });
-fs.chmodSync(OUT_DIR, 0o700);
+if (!outDirExisted) {
+  fs.chmodSync(OUT_DIR, 0o700);
+}
 
 const RAW_MP4 = path.join(OUT_DIR, 'raw.mp4');
 const EVENTS_JSON = path.join(OUT_DIR, 'events.json');
@@ -153,6 +156,10 @@ const ffArgs = [
   '-pix_fmt', 'yuv420p',
   RAW_MP4,
 ];
+
+// Pre-create RAW_MP4 with owner-only permissions before ffmpeg writes to it
+fs.closeSync(fs.openSync(RAW_MP4, 'w', 0o600));
+fs.chmodSync(RAW_MP4, 0o600);
 
 console.log('Starting ffmpeg capture ->', RAW_MP4);
 const ff = spawn('ffmpeg', ffArgs, { stdio: ['pipe', 'pipe', 'pipe'] });
