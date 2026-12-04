@@ -12,7 +12,7 @@ Real footage only, one fixed full-screen frame per shot (no zoom, pan or crop ch
 ## Layout
 
 - `demo-project/`: the local project that was scanned (`.env.example` only; the demo used fake values, shown masked).
-- `capture/`: macOS capture tooling. `virtual-display.m` makes a 3840×2160 HiDPI virtual display; `local.sh` (Ghostty, `theme = GitHub Dark High Contrast`), `take.sh` (Devin Desktop over CDP on port 9335), `web.sh` and `test.sh` (Devin web app in Chrome over CDP on port 29229) record each shot with ffmpeg/AVFoundation and log event times.
+- `capture/`: macOS capture tooling. `virtual-display.m` makes a 3840×2160 HiDPI virtual display; `local.sh` (Ghostty, `theme = GitHub Dark High Contrast`), `take.sh` (Devin Desktop over CDP on port 9335), `sent.sh` (5 s hold on the Desktop once every card reads Sent), `web.sh` and `test.sh` (Devin web app in Chrome over CDP on port 29229) record each shot with ffmpeg/AVFoundation and log event times.
 - `edit/`: `cards.swift` renders the frame and caption pills; `edit.py spec.json out.mp4` cuts the takes, places the footage and animates the captions; `spec.json` is the final cut.
 
 ## Rebuild
