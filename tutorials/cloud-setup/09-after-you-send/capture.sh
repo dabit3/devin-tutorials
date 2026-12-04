@@ -1,6 +1,6 @@
 #!/bin/bash
 # Records the takes used by edit.py into $RAW: term.mov (Ghostty: the local files), desk.mov (Devin Desktop), web.mov (plugin, secret, memory)
-# and env.mov + env2.mov (blueprint build, cut when the build finishes). Before running:
+# and yaml.mov (the repo's blueprint setup steps). Before running:
 #   - setup-demo.sh ran; Devin Desktop (dark) is full screen on the 4K virtual display (vdisplay) with
 #     --remote-debugging-port=9335, UI zoom 1.728 and the side panel hidden.
 #   - Google Chrome is full screen on the same display in kiosk mode, dark, page zoom 175%, signed in to
@@ -13,15 +13,12 @@ set -e
 cd "$(dirname "$0")"; RAW=${RAW:-~/cs09raw/t6}; mkdir -p "$RAW"
 clang -fobjc-arc -framework Foundation -framework ApplicationServices mouse.m -o /tmp/mouse
 stop() { pkill -INT -f avfoundation || true; sleep 2; }
-build() { node web.mjs probe | grep -o 'Building snapshot\|Last built' | head -1; }
 
-# 1. Blueprint: send it, then film the environment page until the build finishes.
+# 1. Blueprint: send it, then film the repo's blueprint page scrolled to its setup steps (no build status in view).
 osascript -e 'tell application "Devin" to activate'
 read -p "Send '/cloud-setup blueprint' in Devin Desktop and click Send to Devin Cloud, then press Enter "
-osascript -e 'tell application "Google Chrome" to activate'; node web.mjs env
-VD=1 ./rec.sh "$RAW/env.mov" &
-until [ "$(build)" = "Last built" ]; do sleep 10; done; stop
-VD=1 ./rec.sh "$RAW/env2.mov" & sleep 5; stop
+osascript -e 'tell application "Google Chrome" to activate'; node web.mjs yaml
+VD=1 ./rec.sh "$RAW/yaml.mov" & sleep 5; stop
 
 # 2. Web app: each item where it now lives in Devin Cloud.
 # web.marks records when each page is ready (seconds into web.mov); edit.py cuts from those marks.

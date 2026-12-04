@@ -3,7 +3,7 @@
 # then a short fade out. usage: python3 edit.py RAW_DIR OUT.mp4
 import subprocess, sys
 raw, out = sys.argv[1], sys.argv[2]
-TAKES = ["term", "desk", "web", "env", "env2"]
+TAKES = ["term", "desk", "web", "yaml"]
 MARK = {k: float(v) + 0.3 for k, v in (l.split() for l in open(f"{raw}/web.marks"))}  # capture.sh: page ready
 SEGS = [  # (take, start, end, speed)
     ("term", 1.7, 5.1, 1.5), ("term", 5.1, 7.6, 1),  # Ghostty: the local setup that gets sent
@@ -11,8 +11,7 @@ SEGS = [  # (take, start, end, speed)
     ("web", 0.6, 3.4, 1),     # Customize > Plugins: cs09-payments-kit
     ("web", MARK["secrets"], MARK["secrets"] + 3, 1),   # Settings > Secrets: CS09_WEBHOOK_SECRET
     ("web", MARK["memory"], MARK["memory"] + 3, 1),   # Customize > Memory: cs09-release-checklist
-    ("env", 5.0, 7.5, 1),     # Blueprint: Building snapshot
-    ("env2", 0.3, 4.6, 1),    # Blueprint: Last built
+    ("yaml", 0.5, 4.0, 1),    # Blueprints > acme-legacy-billing: the environment setup steps
 ]
 dur = sum((b - a) / k for _, a, b, k in SEGS)
 parts = [f"[{TAKES.index(t)}:v]trim={a}:{b},setpts=(PTS-STARTPTS)/{k},fps=60[s{i}]" for i, (t, a, b, k) in enumerate(SEGS)]

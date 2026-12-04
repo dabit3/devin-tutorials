@@ -1,11 +1,15 @@
-// node web.mjs <env|plugin|secrets|memory|probe> : stage a page in the kiosk Chrome (CDP port 29230) before a shot
+// node web.mjs <yaml|plugin|secrets|memory> : stage a page in the kiosk Chrome (CDP port 29230) before a shot
 import puppeteer from 'puppeteer-core';
 const b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:29230', defaultViewport: null });
 const p = (await b.pages())[0];
 const O = 'https://app.devin.ai/org/thequantexplorer';
 const go = async u => { await p.goto(u, { waitUntil: 'networkidle2', timeout: 60000 }).catch(() => {}); await new Promise(r => setTimeout(r, 2500)); };
 const st = process.argv[2];
-if (st === 'env') await go(`${O}/settings/environment/blueprints/thequantexplorer/acme-legacy-billing`);
+if (st === 'yaml') {  // the repo's blueprint, scrolled so only its setup steps (environment.yaml) are in view
+  await go(`${O}/settings/environment/blueprints/thequantexplorer/acme-legacy-billing`);
+  await p.evaluate(() => { const t = document.evaluate("//button[normalize-space()='Blueprint'] | //*[@role='tab'][normalize-space()='Blueprint']", document, null, 9, null).singleNodeValue;
+    t.scrollIntoView({ block: 'start' }); let s = t.parentElement; while (s && s.scrollHeight <= s.clientHeight + 5) s = s.parentElement; if (s) s.scrollTop -= 24; document.activeElement?.blur(); });
+}
 if (st === 'plugin') { await go(`${O}/customize?tab=plugins&details=account-upload:user-cs09-payments-kit`); await p.evaluate(() => document.activeElement?.blur()); }
 if (st === 'secrets') { await go(`${O}/settings/secrets?tab=personal`); await p.click('input[placeholder="Search secrets"]'); await p.keyboard.type('CS09_WEBHOOK'); await new Promise(r => setTimeout(r, 1500)); await p.evaluate(() => document.activeElement?.blur()); }
 if (st === 'memory') {
