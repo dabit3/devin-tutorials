@@ -1,7 +1,7 @@
 #!/bin/bash
 # One take: click Test with Devin on the Cloud setup run card and keep recording until the cloud session reports.
 # Before: Devin Desktop 3.16+ runs with --remote-debugging-port=9335 and "window.zoomLevel": 3, a Local
-# session on ~/repos/cs10-ledger ran /cloud-setup, and Bundled plugins + Secrets were sent.
+# session on ~/repos/cs10b-ledger ran /cloud-setup, and Bundled plugins + Secrets were sent.
 set -e
 cd "$(dirname "$0")"
 clang -fobjc-arc -framework Foundation -framework CoreGraphics vdisplay.m -o /tmp/cs10-vd
@@ -15,8 +15,9 @@ end tell'
 sleep 3
 /tmp/cs10-mouse click 1645 34 300            # hide the sessions list
 /tmp/cs10-mouse click 3469 104 300           # hide the empty side panel
-/tmp/cs10-mouse warp 1590 1000               # park the pointer off the recorded display
-./rec.sh "${1:-$HOME/cs10raw.mp4}" 45 & REC=$!
+/tmp/cs10-mouse warp 1590 701                # park the pointer off the recorded display, clear of the sidebar
+./rec.sh "${1:-$HOME/cs10braw.mp4}" 50 & REC=$!
 sleep 2
-/tmp/cs10-mouse click 2257 700 1000          # Test with Devin
+/tmp/cs10-mouse move 2150 790 650            # approach from below, past the Open button
+/tmp/cs10-mouse click 2257 701 450           # Test with Devin
 wait $REC                                    # the virtual display stays up for retakes
