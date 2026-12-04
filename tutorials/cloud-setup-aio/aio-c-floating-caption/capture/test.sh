@@ -7,7 +7,8 @@ O=https://app.devin.ai/org/thequantexplorer
 RUN=${RUN:?set RUN=csr-s-...}
 W() { node web.mjs "$@"; }
 osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $(pgrep -f 'MacOS/Google Chrome --user-data-dir=/Users/devin/aio-chrome' | head -1)) to true"
-rm -f web_events.log stop
+export EVENTS=test_events.log
+rm -f "$EVENTS" stop
 W nav "$O/customize?tab=cloud-setup&run=$RUN"; W park
 ffmpeg -loglevel error -y -f avfoundation -capture_cursor 0 -framerate 60 -pixel_format nv12 -i "$SCREEN:none" \
   -c:v h264_videotoolbox -b:v 24M -g 60 test.mkv & FF=$!

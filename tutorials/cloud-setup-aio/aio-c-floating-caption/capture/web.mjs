@@ -1,4 +1,4 @@
-// Drive app.devin.ai in the demo Chrome over CDP (port 29229) and log action times to web_events.log.
+// Drive app.devin.ai in the demo Chrome over CDP (port 29229) and log action times to $EVENTS (default web_events.log).
 // node web.mjs nav <url> | click "<exact text>" | click x,y | type <text> | wheel <dy> | scroll <px> | eval <js> | mark <name>
 import { appendFileSync } from 'node:fs';
 const [cmd, arg] = process.argv.slice(2);
@@ -8,7 +8,7 @@ let id = 0;
 const send = (m, p = {}) => new Promise(r => { const i = ++id; const h = e => { const d = JSON.parse(e.data); if (d.id === i) { ws.removeEventListener('message', h); r(d.result ?? d.error); } }; ws.addEventListener('message', h); ws.send(JSON.stringify({ id: i, method: m, params: p })); });
 const ev = async expression => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result?.value;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const log = s => appendFileSync('web_events.log', `${Date.now()} ${s}\n`);
+const log = s => appendFileSync(process.env.EVENTS || 'web_events.log', `${Date.now()} ${s}\n`);
 const mouse = async (x, y) => { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }); await sleep(100);
   for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); };
 if (cmd === 'nav') { await send('Page.navigate', { url: arg }); await sleep(5000); }
