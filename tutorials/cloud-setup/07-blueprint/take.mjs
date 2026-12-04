@@ -1,4 +1,4 @@
-// Records one real /cloud-setup -> Blueprint -> Send take. node take.mjs takes/take6.mp4 ['/cloud-setup blueprint' for a repo that has one]
+// Records one real /cloud-setup -> Blueprint -> Send take. node take.mjs takes/desktop.mp4 ['/cloud-setup blueprint' for a repo that has one]
 import { spawn, execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
