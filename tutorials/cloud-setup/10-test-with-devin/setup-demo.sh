@@ -2,6 +2,7 @@
 # Demo project for the take. All values are fake.
 set -e
 P=~/repos/cs10-ledger
+[ -e "$P" ] && { echo "$P exists; remove it first to recreate the demo" >&2; exit 1; }
 mkdir -p "$P/src" "$P/.claude/skills/cs10-ledger-close"
 cd "$P"
 git init -q -b main 2>/dev/null || true
