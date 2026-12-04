@@ -3,6 +3,8 @@
 
 Only time is edited (waiting removed or sped up) plus one smooth camera
 (crop-zoom) path. Every pixel is the recorded Devin Desktop UI.
+SEGS and KEYS are source times from this take's capture/events.log; retime
+them for a new take.
 usage: python3 edit.py take.mkv out.mp4
 """
 import os, subprocess, sys, tempfile
