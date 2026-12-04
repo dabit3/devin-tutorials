@@ -1,6 +1,6 @@
 # 07 · Blueprint
 
-A 15 s silent clip (3840×2160, 60 fps, H.264, no audio) of the Blueprint card in Devin Cloud setup:
+A 13 s silent clip (3840×2160, 60 fps, H.264, no audio) of the Blueprint card in Devin Cloud setup:
 `/cloud-setup` in a Local session in Devin Desktop → Blueprint *Drafting…* → *Review, then send* → read the drafted `environment.yaml` → **Send to Devin Cloud** → **Sent**.
 
 All footage is one real, unedited take of Devin Desktop v3.16.16 (dark theme). The edit only trims waiting and adds an eased virtual camera.
