@@ -45,10 +45,11 @@ TOTAL = out_time(1e9)
 # Camera keyframes: (source time, center x, center y, zoom), eased with smoothstep.
 # Zoom only moves onto things already on screen.
 KEYS = [
-    (2.65, 1988, 1170, 1.60),  # composer
-    (4.85, 1988, 1170, 1.66),
-    (12.75, 1988, 1170, 1.66),
-    (13.45, 1920, 1080, 1.00), # whole app once the session opens
+    (2.65, 1988, 962, 1.90),   # composer only (keeps the Home rows below it out of frame)
+    (4.85, 1988, 962, 1.92),
+    (13.05, 1988, 962, 1.92),
+    (13.40, 1988, 962, 1.92),
+    (14.10, 1920, 1080, 1.00), # whole app once the session opens
     (33.53, 1920, 1080, 1.04),
     (50.20, 1920, 1080, 1.00),
     (65.10, 1920, 1080, 1.04),
