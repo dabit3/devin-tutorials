@@ -16,7 +16,7 @@ sleep 3
 /tmp/cs10-mouse click 1645 34 300            # hide the sessions list
 /tmp/cs10-mouse click 3469 104 300           # hide the empty side panel
 /tmp/cs10-mouse warp 1590 1000               # park the pointer off the recorded display
-./rec.sh "${1:-$HOME/cs10raw.mp4}" 45 &
+./rec.sh "${1:-$HOME/cs10raw.mp4}" 45 & REC=$!
 sleep 2
 /tmp/cs10-mouse click 2257 700 1000          # Test with Devin
-wait
+wait $REC                                    # the virtual display stays up for retakes
