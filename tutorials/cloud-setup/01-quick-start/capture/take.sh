@@ -13,6 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 SCREEN=${SCREEN:-1}   # avfoundation index of the virtual display (ffmpeg -f avfoundation -list_devices true -i "")
 rm -f events.log
+osascript -e 'tell application "Devin" to activate'; sleep 1
 node act.mjs click 26,62; sleep 3; node act.mjs click 997,320; sleep 1   # Home, Local
 node act.mjs park 1300,700
 ffmpeg -loglevel error -y -f avfoundation -capture_cursor 1 -framerate 60 -pixel_format nv12 -i "$SCREEN:none" \
