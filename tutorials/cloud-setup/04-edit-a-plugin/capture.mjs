@@ -175,21 +175,26 @@ function startRecorder() {
 
   let exited = false;
   let exitCode = null;
+  let exitedEarly = false;
+  let stopRequested = false;
   let stderrTail = "";
+
+  proc.stderr.on("data", (buf) => {
+    stderrTail = (stderrTail + buf.toString()).slice(-1200);
+  });
 
   const closedPromise = new Promise((resolve) => {
     proc.on("close", (code) => {
       exited = true;
       exitCode = code;
+      if (!stopRequested) exitedEarly = true;
       resolve(code);
     });
   });
 
   const readyPromise = new Promise((resolve, reject) => {
     const onData = (buf) => {
-      const chunk = buf.toString();
-      stderrTail = (stderrTail + chunk).slice(-1200);
-      if (chunk.includes("frame=")) {
+      if (buf.toString().includes("frame=")) {
         cleanup();
         resolve();
       }
@@ -218,7 +223,8 @@ function startRecorder() {
   });
 
   const stop = async () => {
-    if (exited) return exitCode;
+    stopRequested = true;
+    if (exited) return { code: exitCode, exitedEarly, stderrTail };
     try {
       proc.stdin.write("q");
       proc.stdin.end();
@@ -228,7 +234,7 @@ function startRecorder() {
     }, 4000);
     const code = await closedPromise;
     clearTimeout(killTimer);
-    return code;
+    return { code, exitedEarly, stderrTail };
   };
 
   return { proc, readyPromise, stop };
@@ -414,6 +420,14 @@ async function main() {
     await sleep(1450);
     mark("end_capture");
 
+    const { code, exitedEarly, stderrTail } = await recorder.stop();
+    if (exitedEarly || code !== 0) {
+      throw new Error(
+        `ffmpeg recording failed (code=${code}, exitedEarly=${exitedEarly}): ${stderrTail}`
+      );
+    }
+
+    fs.chmodSync(RAW_MP4, 0o600);
     fs.writeFileSync(EVENTS_JSON, JSON.stringify({ viewport, events }, null, 2), { mode: 0o600 });
     console.log("Saved", RAW_MP4, "and", EVENTS_JSON);
   } finally {
