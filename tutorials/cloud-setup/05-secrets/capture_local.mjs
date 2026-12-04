@@ -56,8 +56,18 @@ const TMP_GHOSTTY_CONFIG = path.join(OUT_DIR, `ghostty.${runId}.conf`);
 const TRIGGER_FILE = path.join(OUT_DIR, `local_start.${runId}.flag`);
 
 let activeFfmpeg = null;
+let ghosttyPid = null;
+const stopGhostty = () => {
+  if (ghosttyPid !== null) {
+    try {
+      process.kill(ghosttyPid, 'SIGTERM');
+    } catch {}
+    ghosttyPid = null;
+  }
+};
 const createdTempFiles = new Set();
 const cleanup = () => {
+  stopGhostty();
   for (const p of createdTempFiles) {
     fs.rmSync(p, { force: true });
   }
@@ -71,6 +81,18 @@ for (const sig of ['SIGINT', 'SIGTERM']) {
     process.exit(130);
   });
 }
+
+const listGhosttyPids = () => {
+  try {
+    return execFileSync('pgrep', ['-x', 'ghostty'], { encoding: 'utf8' })
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map(Number);
+  } catch {
+    return [];
+  }
+};
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -123,11 +145,8 @@ fs.writeFileSync(
 );
 createdTempFiles.add(TMP_GHOSTTY_CONFIG);
 
-try {
-  execFileSync('killall', ['ghostty'], { stdio: 'ignore' });
-} catch {}
-await sleep(300);
-
+// Launch a dedicated Ghostty instance without touching any existing Ghostty sessions
+const priorGhosttyPids = new Set(listGhosttyPids());
 execFileSync('open', [
   '-na',
   'Ghostty.app',
@@ -138,11 +157,17 @@ execFileSync('open', [
 ]);
 await sleep(1600);
 
-// Move Ghostty to the 3840x2160 HiDPI virtual display and enter fullscreen
+const newGhosttyPids = listGhosttyPids().filter(pid => !priorGhosttyPids.has(pid));
+if (newGhosttyPids.length === 0) {
+  throw new Error('Could not find newly launched Ghostty process');
+}
+ghosttyPid = newGhosttyPids[newGhosttyPids.length - 1];
+
+// Move only our Ghostty instance to the 3840x2160 HiDPI virtual display and enter fullscreen
 execFileSync('osascript', [
   '-e',
   `tell application "System Events"
-    tell process "Ghostty"
+    tell (first process whose unix id is ${ghosttyPid})
       set frontmost to true
       set position of window 1 to {1600, 0}
       set size of window 1 to {1920, 1080}
@@ -222,9 +247,6 @@ try {
   // 0.30s prompt hold + ~1.3s typing + ~2.8s reading hold = ~4.4s captured
   await sleep(4600);
 } catch (err) {
-  try {
-    execFileSync('killall', ['ghostty'], { stdio: 'ignore' });
-  } catch {}
   cleanup();
   throw err;
 }
@@ -238,9 +260,7 @@ if (ff.exitCode === null && ff.signalCode === null) {
 }
 activeFfmpeg = null;
 
-try {
-  execFileSync('killall', ['ghostty'], { stdio: 'ignore' });
-} catch {}
+stopGhostty();
 
 fs.renameSync(TMP_LOCAL_RAW_MP4, LOCAL_RAW_MP4);
 createdTempFiles.delete(TMP_LOCAL_RAW_MP4);
