@@ -60,6 +60,8 @@ for k in range(n):
         buf = dec.stdout.read(W * H * 3)
         if len(buf) < W * H * 3: break
         frame, idx = np.frombuffer(buf, np.uint8).reshape(H, W, 3), idx + 1
+    if idx < want - 1:                            # never pad a shot with a stale frame
+        enc.kill(); dec.kill(); sys.exit(f'{src} ran out of frames at {idx / FPS:.2f}s, needs {ts:.2f}s')
     img = frame.copy()
     for csrc, ct, dur, x, y in clicks:            # soft ring at the real click point
         a = (ts - ct) / dur
