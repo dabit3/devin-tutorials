@@ -38,6 +38,20 @@ const TMP_RAW_MP4 = path.join(OUT_DIR, `raw.${process.pid}.tmp.mp4`);
 const EVENTS_JSON = path.join(OUT_DIR, 'events.json');
 const TMP_EVENTS_JSON = path.join(OUT_DIR, `events.${process.pid}.tmp.json`);
 
+let activeFfmpeg = null;
+const cleanupTempFiles = () => {
+  fs.rmSync(TMP_RAW_MP4, { force: true });
+  fs.rmSync(TMP_EVENTS_JSON, { force: true });
+};
+process.on('exit', cleanupTempFiles);
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.on(sig, () => {
+    if (activeFfmpeg && !activeFfmpeg.killed) activeFfmpeg.kill('SIGKILL');
+    cleanupTempFiles();
+    process.exit(130);
+  });
+}
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const targets = await (await fetch(`${CDP_BASE}/json/list`)).json();
@@ -180,6 +194,7 @@ fs.chmodSync(TMP_RAW_MP4, 0o600);
 
 console.log('Starting ffmpeg capture ->', TMP_RAW_MP4);
 const ff = spawn('ffmpeg', ffArgs, { stdio: ['pipe', 'pipe', 'pipe'] });
+activeFfmpeg = ff;
 let ffStarted = false;
 let t0 = 0;
 let ffStderr = '';
@@ -354,10 +369,10 @@ for (let i = 0; i < 100; i++) {
 await sleep(2200);
 events.marks.end = nowSec();
 
-// Stop ffmpeg cleanly and atomically publish recording + events
+// Stop ffmpeg cleanly, stage events first, then publish both outputs together
 ff.stdin.write('q');
 await new Promise(resolve => ff.on('close', resolve));
-fs.renameSync(TMP_RAW_MP4, RAW_MP4);
+activeFfmpeg = null;
 
 const evFd = fs.openSync(TMP_EVENTS_JSON, fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_WRONLY, 0o600);
 try {
@@ -366,6 +381,8 @@ try {
   fs.closeSync(evFd);
 }
 fs.chmodSync(TMP_EVENTS_JSON, 0o600);
+
+fs.renameSync(TMP_RAW_MP4, RAW_MP4);
 fs.renameSync(TMP_EVENTS_JSON, EVENTS_JSON);
 console.log('Saved:', RAW_MP4, EVENTS_JSON);
 console.log('Marks:', events.marks);
