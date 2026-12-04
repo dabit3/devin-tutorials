@@ -1,13 +1,14 @@
-// Records the Connections flow of /cloud-setup in Devin Desktop at native 3840x2160/60.
+// Records the Connections flow of /cloud-setup in Devin Desktop at native 3840x2160/60, one fixed full-screen frame.
 // Prereqs: vdisplay running (1920x1080@2x at global x=1600), Devin fullscreen on it,
-// started with --remote-debugging-port=9335, window.zoomLevel 2, project folder chosen.
+// started with --remote-debugging-port=9335, window.zoomLevel 3, project folder chosen.
 import { connect } from './cdp.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 const OUT = process.env.OUT || 'raw.mov';
-const VX = 1600, Z = 1.44;                       // display origin, CSS->point scale
+const VX = 1600;                                 // display origin
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const c = await connect();
+const Z = 1920 / await c.ev(() => innerWidth);   // CSS px -> display points
 const pt = p => [VX + p.x * Z, p.y * Z];
 const mouse = (...a) => execFileSync('./mouse', a.map(String));
 const moveTo = async (p, ms = 650) => mouse('move', ...pt(p), ms);
@@ -24,31 +25,34 @@ await tidy(); await sleep(300);
 const box = await c.ev(() => { const e = document.querySelector('[contenteditable=true], textarea'); const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
 await clickAt({ x: box.x + 200, y: box.y }, 300); await sleep(300); mouse('move', ...pt({ x: box.x + 120, y: box.y + 150 }), 300); await sleep(400);
 await c.ev(() => document.querySelector('[contenteditable=true], textarea').focus());
+for (const ch of '/cloud-setup') { await c.send('Input.insertText', { text: ch }); await sleep(55); }
+await sleep(450);
+await c.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+await clickAt(await c.find('Send'), 300);
+await waitFor(async () => !(await c.text()).includes('Your Bots'), 20000);
+mouse('move', VX - 100, 540, 300); await sleep(600); await tidy(); await sleep(300); // pointer parked off the captured display
 
-// --- record
+// --- record (starts on the chat with /cloud-setup sent: no home rows, no slash menu, pointer parked off-screen)
 const ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'avfoundation', '-capture_cursor', '1', '-framerate', '60', '-pixel_format', 'nv12', '-i', `${process.env.SCREEN || '1'}:none`,
   '-c:v', 'h264_videotoolbox', '-b:v', '40M', '-pix_fmt', 'yuv420p', OUT], { stdio: ['pipe', 'inherit', 'inherit'] }); globalThis.ff = ff; const ffDone = new Promise(r => ff.on('close', r));
 T0 = Date.now(); await sleep(1500);
-if (ff.exitCode !== null) { console.log('ffmpeg exited before recording started'); process.exit(1); }
+if (ff.exitCode !== null || !fs.existsSync(OUT) || fs.statSync(OUT).size === 0) { console.log('ffmpeg is not recording'); ff.kill('SIGKILL'); process.exit(1); }
 mark('start');
-for (const ch of '/cloud-setup') { await c.send('Input.insertText', { text: ch }); await sleep(55); }
-mark('typed'); await sleep(450);
-await c.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
-await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
-await clickAt(await c.find('Send'), 600); mark('sent');
 const card = await waitFor(async () => /Click a card to continue[\s\S]*Connections\n/.test(await c.text()) && c.ev(() => {
   const e = [...document.querySelectorAll('*')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim() === 'Connections') && e.getBoundingClientRect().x < 900 && e.getBoundingClientRect().width).pop();
   const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 + 4 }; }));
 mark('cards'); await sleep(1200); await tidy();
 await clickAt(card, 800); mark('card-click');
 const cb = await waitFor(() => c.find('commit-commands@claude-plugins-official', '[role=checkbox]'), 20000);
+if (/Already in Devin|Not connected/.test(await c.text())) { console.log('items already in the org: pick new ones'); ff.stdin.write('q'); await ffDone; process.exit(1); }
 await sleep(1100); mark('panel');
 await clickAt(cb, 750); mark('uncheck'); await sleep(700);
 const inst = await c.find('Install', 'button, button *');
 await clickAt(inst, 800); mark('install');
 await waitFor(async () => !/Installing…/.test(await c.text()) && (await c.find('Done', 'button, button *')), 240000);
 mark('added'); await sleep(1500);
-const si = await c.find('Sign in', 'button, button *, a');
+const si = await c.find('Sign in');
 if (si) { await moveTo(si, 900); mark('hover-signin'); }
 await sleep(2500); mark('end');
 if (ff.exitCode === null) ff.stdin.write('q'); await ffDone;
