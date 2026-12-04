@@ -4,8 +4,8 @@ import os, subprocess, sys
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
-# (source start, source end) in seconds, played at 1x; hand-tuned to takes/take5.mp4, retune for a new take
-SEGS = [(39.6, 42.6), (43.2, 46.8), (51.2, 56.6)]
+# (source start, source end) in seconds, played at 1x; hand-tuned to takes/take6.mp4, retune for a new take
+SEGS = [(20.4, 23.0), (23.4, 26.8), (32.0, 34.0), (36.4, 40.2)]
 FADE = 0.35
 
 dur = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', SRC]))

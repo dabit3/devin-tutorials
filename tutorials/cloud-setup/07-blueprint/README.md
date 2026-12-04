@@ -16,11 +16,11 @@ All footage is one real take of Devin Desktop v3.16.16 (dark theme), full screen
 | `vdisplay.m` | Adds a 1920×1080@2x (3840×2160 px) virtual display. The Desktop window goes on that display. |
 | `mouse.swift` | Moves the pointer along an eased path (`swiftc -O mouse.swift -o mouse`). |
 | `take.mjs` | Records the display with ffmpeg (avfoundation, 60 fps) and drives Desktop over CDP: types `/cloud-setup`, waits for the draft, opens the card and clicks Send. It also writes a JSON file of the event times. |
-| `edit.py` | Hard-cuts the take into three real-time segments at one fixed full frame and adds a short end fade. Encodes with x264 (CRF 15, yuv420p, no audio). |
+| `edit.py` | Hard-cuts the take into four real-time segments at one fixed full frame and adds a short end fade. Encodes with x264 (CRF 15, yuv420p, no audio). |
 
 ```sh
 osascript -e 'tell application "System Events" to keystroke "n" using command down'   # fresh Local session
-node take.mjs takes/take5.mp4 '/cloud-setup blueprint'   # plain '/cloud-setup' on a repo with no blueprint
-python3 edit.py takes/take5.mp4 out/07-blueprint.mp4
+node take.mjs takes/take6.mp4 '/cloud-setup blueprint'   # plain '/cloud-setup' on a repo with no blueprint
+python3 edit.py takes/take6.mp4 out/07-blueprint.mp4
 ```
 Raw footage is not committed.

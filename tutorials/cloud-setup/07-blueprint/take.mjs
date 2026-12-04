@@ -1,10 +1,10 @@
-// Records one real /cloud-setup -> Blueprint -> Send take. node take.mjs takes/take5.mp4 ['/cloud-setup blueprint' for a repo that has one]
+// Records one real /cloud-setup -> Blueprint -> Send take. node take.mjs takes/take6.mp4 ['/cloud-setup blueprint' for a repo that has one]
 import { spawn, execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 const out = process.argv[2], command = process.argv[3] || '/cloud-setup';
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
-const S = 1.44, OX = 1600, OY = 120;         // CSS px -> global points (zoomLevel 2, Desktop full screen on the cs07 4K display)
+const S = 1.44, OX = 1600, OY = 0;           // CSS px -> global points (zoomLevel 2, Desktop full screen on the cs07 4K display at CG origin 1600,0)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = [];
 let t0;
