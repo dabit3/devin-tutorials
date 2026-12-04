@@ -14,6 +14,7 @@ const rowBox = label => ev(`(()=>{const c=[...document.querySelectorAll('[role=c
 const textBox = text => ev(`(()=>{const e=[...document.querySelectorAll('button,[role=button]')].find(e=>e.textContent.trim()===${JSON.stringify(text)}&&e.getBoundingClientRect().width);if(!e)return null;const b=e.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2,b.x,b.y,b.width,b.height]})()`);
 
 await ev(`document.activeElement&&document.activeElement.blur()`);
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1100, y: 120, button: 'none' }); // park the page pointer on empty canvas
 const ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'avfoundation', '-capture_cursor', '0', '-framerate', '60', '-pixel_format', 'nv12', '-i', `${SCREEN}:none`, '-c:v', 'h264_videotoolbox', '-b:v', '80M', '-color_range', 'tv', 'raw.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] });
 let ffExit = null; ff.on('exit', c => { ffExit = c; });
 const fail = msg => { console.error(msg); if (ffExit === null) ff.kill('SIGINT'); process.exit(1); };
@@ -26,12 +27,13 @@ mark('type', { box: prompt });
 await ev(`document.querySelector('[aria-label=Prompt]').focus()`);
 for (const ch of '/cloud-setup memory') { await send('Input.insertText', { text: ch }); await sleep(55); }
 await sleep(350); mark('enter'); await key();
+await until(() => ev(`!document.body.innerText.includes('Your Bots')`), 15000, 'the session view'); mark('view');
 await sleep(700);
 if (await ev(`!!document.querySelector('[aria-label=Prompt]')&&document.querySelector('[aria-label=Prompt]').textContent.includes('cloud-setup')`)) { await key(); mark('enter2'); }
 await until(() => rowBox('Release branches'), 120000, 'the Memory panel');
 mark('panel', { box: await ev(`(()=>{const c=[...document.querySelectorAll('[role=checkbox]')].map(e=>e.getBoundingClientRect());return [c[0].x,c[0].y]})()`) });
 await sleep(1600);
-for (const [k, label] of [['pick1', 'cs06-test-command.md'], ['pick2', 'mock server'], ['pick3', 'radians']]) { const b = await rowBox(label); if (!b) fail(`no Memory row for ${label}`); mark(k, { at: b }); await click(...b); await sleep(650); }
+for (const [k, label] of [['pick1', 'cs06-deploy-notes.md'], ['pick2', 'Release branches']]) { const b = await rowBox(label); if (!b) fail(`no Memory row for ${label}`); mark(k, { at: b }); await click(...b); await sleep(650); }
 await sleep(300);
 if (ffExit !== null) fail('ffmpeg exited before Send');
 const s = await textBox('Send to Devin Cloud'); if (!s) fail('no Send to Devin Cloud button'); mark('send', { at: s }); await click(s[0], s[1]);

@@ -1,8 +1,8 @@
 """Measure the offset between events.json clock and raw.mp4 time from visible UI changes."""
 import json, subprocess, numpy as np
-W, H, S = 3840, 2160, 2.4
+W, H, S = 3840, 2160, 2.88  # CSS px -> capture px at window.zoomLevel 2
 ev = json.load(open('events.json'))
-probes = {k: ev[k]['at'][:2] for k in ('pick1', 'pick2', 'pick3', 'send')}
+probes = {k: ev[k]['at'][:2] for k in ev if k.startswith('pick') or k == 'send'}
 dec = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', 'raw.mp4', '-vf', 'fps=60', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], stdout=subprocess.PIPE)
 prev, i, seen = {}, 0, {}
 while True:
