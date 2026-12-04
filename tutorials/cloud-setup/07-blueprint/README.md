@@ -10,6 +10,7 @@ All footage is real. Devin Desktop v3.16.16 (dark theme) runs full screen on a 1
 ## Setup
 - macOS VM. Devin Desktop is signed in to the thequantexplorer org and runs with `--remote-debugging-port=9335`.
 - `~/.config/devin/config.json` has `{"version":1,"agent":{"subagent_model":"swe-2-high"}}`. With the default helper model, the Blueprint card shows *Not available*.
+- For the take, the `security-guidance` plugin's `hooks.json` in `~/.local/share/devin/cli/plugins_cache/` is emptied, so no *Ran hook* lines show at the top of the chat. Restore it afterwards.
 - Chrome uses its own profile, signed in to app.devin.ai with the same account: `--force-dark-mode --remote-debugging-port=9336 --app=https://app.devin.ai/...`, then View > Enter Full Screen and Cmd+= to 150 %.
 - The demo project is a small Vite and Vitest app (`package.json`, `package-lock.json`, `npm test`, README setup steps, CLAUDE.md, AGENTS.md, `.claude/skills`, `.mcp.json`, and a `.env` with fake values). Its `origin` is a connected repository with no blueprint yet, so plain `/cloud-setup` shows the Blueprint card. For a repository that has one, use `/cloud-setup blueprint`.
 
@@ -27,7 +28,7 @@ R=thequantexplorer/devin-demo-usage-dashboard; E=https://app.devin.ai/org/thequa
 osascript -e 'tell application "System Events" to keystroke "n" using command down'   # fresh Local session
 node take.mjs takes/desktop.mp4
 node web.mjs takes/web-blueprint.mp4 $E/blueprints/$R
-node web.mjs takes/web-build.mp4 $E/builds/<build id> 8 usage-dashboard     # while it builds
+node web.mjs takes/web-build.mp4 $E/builds/<build id> 8 usage-dashboard logs # while it builds
 node web.mjs takes/web-done.mp4 $E/builds/<build id> 7 usage-dashboard logs # once it has finished
 python3 edit.py takes/ out/07-blueprint.mp4
 ```

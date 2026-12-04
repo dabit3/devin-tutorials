@@ -10,10 +10,10 @@ os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
 # (take, source start, source end, speed) in seconds; hand-tuned to these takes, retune for new ones
 SEGS = [
     ('desktop.mp4', 8.0, 9.6, 1),     # /cloud-setup sent: cards, Blueprint Drafting…
-    ('desktop.mp4', 65.0, 67.2, 1),   # draft ready: Review, then send
-    ('desktop.mp4', 69.8, 74.4, 1),   # open the card, read environment.yaml
-    ('desktop.mp4', 75.6, 78.6, 1),   # Send to Devin Cloud
-    ('desktop.mp4', 79.6, 82.4, 1),   # Sent
+    ('desktop.mp4', 22.0, 24.2, 1),   # draft ready: Review, then send
+    ('desktop.mp4', 26.6, 31.2, 1),   # open the card, read environment.yaml
+    ('desktop.mp4', 32.4, 35.2, 1),   # Send to Devin Cloud
+    ('desktop.mp4', 36.0, 38.8, 1),   # Sent
     ('web-blueprint.mp4', 0.8, 5.6, 1),  # app.devin.ai: the Blueprint, Building snapshot
     ('web-build.mp4', 0.5, 3.5, 1),      # the snapshot build, live logs for the repo
     ('web-done.mp4', 0.5, 5.5, 1),       # build finished

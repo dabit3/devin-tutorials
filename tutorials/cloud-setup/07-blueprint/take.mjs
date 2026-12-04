@@ -45,7 +45,7 @@ await sleep(150); execFileSync('./mouse', ['move', '700', '600', '50']);   // pa
 
 const bpCard = `()=>[...document.querySelectorAll('[role=button],button')].filter(e=>/^Blueprint\\s+Review, then send/.test(e.innerText.trim())).pop()`;
 const anyBp = `()=>[...document.querySelectorAll('[role=button],button')].filter(e=>/^Blueprint/.test(e.innerText.trim())).pop()`;
-await until(async () => await rect(anyBp)); mark('cards');
+await until(async () => await rect(anyBp), 300000); mark('cards');
 await sleep(400); [x, y] = await rect(anyBp); move(x - 60, y, 900);
 await until(async () => await rect(bpCard), 150000);
 await sleep(600); mark('bp-ready');
