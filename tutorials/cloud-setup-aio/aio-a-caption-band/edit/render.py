@@ -12,6 +12,7 @@ STILL = sys.argv[sys.argv.index("--still") + 1:sys.argv.index("--still") + 3] if
 FX, FY, FW, FH = 280, 60, 3280, 1845
 CAP_Y, PROG_Y = 1902, 2078
 FADE_IN, FADE_OUT, SLIDE = 0.45, 0.3, 18
+END, XFADE = 3.4, 0.6  # logo end card length (matches gen.swift) and the crossfade into it
 
 CAPTIONS = [
     "One command moves your local setup to Devin Cloud",
@@ -30,7 +31,8 @@ DOT_FILL = {"ghostty": "0x0b0d11", "desktop": "0x1a1a1a", "cloud": "0x131313"}
 SEGMENTS = json.load(open(os.path.join(os.path.dirname(__file__), "segments.json")))
 
 os.makedirs(LAYERS, exist_ok=True)
-subprocess.run([os.path.join(os.path.dirname(__file__), "gen"), LAYERS, *CAPTIONS, "--check", *CHECKS], check=True)
+subprocess.run([os.path.join(os.path.dirname(__file__), "gen"), LAYERS, *CAPTIONS, "--check", *CHECKS,
+                "--logo", os.path.join(os.path.dirname(__file__), "devin-logo-light.png")], check=True)
 
 sources = sorted({s[0] for s in SEGMENTS})
 inputs, idx = [], {}
@@ -57,6 +59,8 @@ for k, (src, a, b, speed, cap, beat, *zoom) in enumerate(SEGMENTS):
     size = zoom_filter(zoom[0]) if zoom else f"scale={FW}:{FH}:flags=lanczos"
     fc.append(f"[{idx[src]}:v]trim={a}:{b},setpts=(PTS-STARTPTS)/{speed},fps=60,"
               f"drawbox=x=3796:y=0:w=44:h=36:color={DOT_FILL.get(src, DOT_FILL['cloud'])}:t=fill,"
+              # The test-session takes also caught a stray white corner widget bottom-right; paint it the page colour.
+              + ("drawbox=x=3756:y=2076:w=84:h=84:color=0x111111:t=fill," if src in ("c-test", "c-report") else "") +
               f"{size},format=rgba,setsar=1[s{k}]")
     labels.append(f"[s{k}]")
     dur = (b - a) / speed
@@ -104,9 +108,13 @@ for cap, a, b in cues:
     add_layer(f"cap{cap:02d}.png", a + 0.05, b if b < TOTAL - 0.01 else TOTAL + FADE_OUT + 0.1, CAP_Y, SLIDE)
 for beat, a, b in beats:
     add_layer(f"prog{beat}.png", a, b if b < TOTAL - 0.01 else TOTAL + FADE_OUT + 0.1, PROG_Y, 0)
-fc.append(f"[{cur}]format=yuv420p[out]")
+layer_inputs.extend(["-framerate", "60", "-i", os.path.join(LAYERS, "end", "%04d.png")])
+fc.append(f"[{cur}]format=yuv420p,settb=AVTB,fps=60[main]")
+fc.append(f"[{extra}:v]format=yuv420p,settb=AVTB,fps=60[end]")
+fc.append(f"[main][end]xfade=transition=fade:duration={XFADE}:offset={TOTAL - XFADE:.3f}[out]")
+TOTAL_OUT = TOTAL - XFADE + END
 
-print(f"total {TOTAL:.2f}s")
+print(f"total {TOTAL_OUT:.2f}s (end card from {TOTAL - XFADE:.2f}s)")
 for cap, a, b in sorted(cues + checks, key=lambda c: c[1]):
     print(f"  {a:6.2f}-{b:6.2f}  {cap if isinstance(cap, str) else CAPTIONS[cap]}")
 graph = ";\n".join(fc)
@@ -116,5 +124,5 @@ common = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-stats", "-y", *input
 if STILL:
     subprocess.run([*common, "-ss", STILL[0], "-frames:v", "1", STILL[1]], check=True)
 else:
-    subprocess.run([*common, "-t", f"{TOTAL:.3f}", "-r", "60", "-c:v", "libx264", "-preset", "medium", "-crf", "16",
+    subprocess.run([*common, "-t", f"{TOTAL_OUT:.3f}", "-r", "60", "-c:v", "libx264", "-preset", "medium", "-crf", "16",
                     "-profile:v", "high", "-level", "5.2", "-pix_fmt", "yuv420p", "-movflags", "+faststart", OUT], check=True)
