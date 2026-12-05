@@ -1,13 +1,13 @@
 # Cloud setup: quick start
 
-A silent, dark, ~49 s video of handing a local coding-agent setup to Devin Cloud, then starting a cloud session with it. Fixed full-screen shots, hard cuts, and one plain caption per step:
+A silent, dark, ~45 s video of handing a local coding-agent setup to Devin Cloud, then starting a cloud session with it. Fixed full-screen shots, hard cuts, and one plain caption per step:
 
 | Caption | Shows |
 |---|---|
 | Run /cloud-setup in Devin Desktop | `/cloud-setup` is typed and sent on Home (Local, project folder); the session finds the local setup and lists it as cards |
 | Send your skills, rules and MCPs | the cursor clicks **Send to Devin Cloud** on Bundled plugins |
 | Send your secrets | the cursor selects both `.env` secrets and clicks Send |
-| Send your environment setup | the cursor clicks Send on Blueprint; every card is **Sent** |
+| Send your environment setup | Blueprint goes from **Sending** to **Sent**; every card is **Sent**. The cut skips the Blueprint file (`environment.yaml`) so no configuration is on screen |
 | It's all in Devin Cloud now | the Cloud setup run in the web app: **Ready**, plugins and secrets **Created** |
 | Start a cloud session with the same setup | the cursor clicks **Test with Devin**; a new cloud session starts from the sent setup |
 | Everything works in the cloud | its report ends in **6 of 6 items work** (Blueprint tools, three plugins, two secrets) |

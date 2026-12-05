@@ -30,9 +30,9 @@ SEGS = [
     (DESK, 8.93, 12.50, 1.0, 0.6, "Run /cloud-setup in Devin Desktop", False),  # session opens, scan
     (DESK, 141.00, 146.50, 1.0, 0, "Send your skills, rules and MCPs", False),
     (DESK, 170.00, 178.00, 2.5, 0, "Send your secrets", False),
-    (DESK, 178.00, 181.20, 1.0, 0, "Send your secrets", False),
-    (DESK_B, 3.00, 10.80, 1.0, 0, "Send your environment setup", False),
-    (WEB, 1.60, 6.60, 1.0, 0, "It's all in Devin Cloud now", True),  # lower rows are the secrets
+    (DESK, 178.00, 179.90, 1.0, 0, "Send your secrets", False),  # ends before the Blueprint file opens
+    (DESK_B, 6.72, 10.80, 1.0, 0.5, "Send your environment setup", False),  # Blueprint Sending → Sent, file closed
+    (WEB, 1.60, 5.20, 1.0, 1.4, "It's all in Devin Cloud now", True),  # lower rows are the secrets
     (TEST, 1.50, 9.00, 1.0, 0, "Start a cloud session with the same setup", False),
     (TEST, 9.00, 86.00, 30.0, 0, "Start a cloud session with the same setup", False),
     (REPORT, 7.40, 12.20, 1.0, 0.3, "Everything works in the cloud", False),
