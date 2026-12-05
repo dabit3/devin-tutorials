@@ -151,10 +151,6 @@ if let lp = logoPath {
     let c = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0, space: rgb,
                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!  // CG native bottom-left origin
     c.setFillColor(col(0.039, 0.039, 0.047)); c.fill(CGRect(x: 0, y: 0, width: W, height: H))
-    let glow = outCubic((t - 0.3) / 1.2) * 0.05
-    let grad = CGGradient(colorsSpace: rgb, colors: [col(1, 1, 1, glow), col(1, 1, 1, 0)] as CFArray, locations: [0, 1])!
-    c.drawRadialGradient(grad, startCenter: CGPoint(x: W / 2, y: H / 2), startRadius: 0,
-                         endCenter: CGPoint(x: W / 2, y: H / 2), endRadius: 1300, options: [])
     let a = outCubic((t - 0.35) / 0.7), s = 0.82 + 0.18 * outCubic((t - 0.35) / 0.8)
     let slide = inOut((t - 1.0) / 0.85)
     let mx = (CGFloat(W) - mw) / 2 + (finalX - (CGFloat(W) - mw) / 2) * slide
