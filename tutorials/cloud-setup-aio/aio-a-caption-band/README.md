@@ -8,11 +8,12 @@ secrets and run pages while a checklist in the band lights up item by item.
 **Layout:** real footage shrunk to 3280×1845 (85% width) inside a rounded rectangle with a 1px border and soft
 shadow on a near-black canvas. A band below holds one centered subtitle per beat (fade + 18px slide) and a
 three-pill progress indicator (Desktop → Cloud → test). During the Cloud montage the band shows a checklist
-(Skills · Rules · MCPs · Secrets · Repo setup) instead of a caption, one item lighting per shot. The only zoom is on `/cloud-setup` being typed:
+(Skills · Rules · MCPs · Secrets · Repo setup) instead of a caption, one item lighting per shot. It ends on a 3 s Devin logo card (mark scales in, wordmark wipes in) crossfaded from the
+final report. The only zoom is on `/cloud-setup` being typed:
 that take opens on a close-up of the message box and eases out to the full frame as the scan starts. Every other
 shot is a fixed full frame with only trims, speed-ups and hard cuts.
 
-Output: [`aio-a-caption-band.mp4`](aio-a-caption-band.mp4) (40 s, 3840×2160, 60 fps, H.264 High, yuv420p, no audio) and
+Output: [`aio-a-caption-band.mp4`](aio-a-caption-band.mp4) (42.5 s, 3840×2160, 60 fps, H.264 High, yuv420p, no audio) and
 [`still.png`](still.png). Raw footage is not committed.
 
 ## Capture (macOS)
@@ -42,13 +43,14 @@ Gotchas:
   search box so only this demo's secrets show, and values stay masked.
 - In the `/cloud-setup` take, `/clou` is sent as one keystroke burst: shorter prefixes make the command menu list other
   plugins' commands. The close-up stops above Home's "Your Bots" row, and eases out only once Home is gone.
-- `CURSOR=0 ./rec.sh …` hides the pointer; the renderer paints over the macOS recording dot.
+- `CURSOR=0 ./rec.sh …` hides the pointer; the renderer paints over the macOS recording dot (and a stray
+  bottom-right corner widget in the Test with Devin takes).
 
 ## Edit
 
 ```bash
 cd edit
-swiftc -O gen.swift -o gen                       # renders canvas, mask, border, subtitle and progress layers
+swiftc -O gen.swift -o gen                       # renders canvas, mask, border, subtitle, progress and logo end-card layers
 python3 render.py ../capture/raw layers aio-a-caption-band.mp4
 python3 render.py ../capture/raw layers aio-a-caption-band.mp4 --still 24.6 still.png   # full-frame still
 ```
