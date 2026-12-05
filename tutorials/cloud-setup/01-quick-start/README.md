@@ -1,10 +1,10 @@
 # Cloud setup: quick start
 
-A silent, dark, ~43 s video of handing a local coding-agent setup to Devin Cloud, then starting a cloud session with it. Fixed full-screen shots, hard cuts, and one plain caption per step:
+A silent, dark, ~49 s video of handing a local coding-agent setup to Devin Cloud, then starting a cloud session with it. Fixed full-screen shots, hard cuts, and one plain caption per step:
 
 | Caption | Shows |
 |---|---|
-| Run /cloud-setup in Devin Desktop | `/cloud-setup` in a Local session finds the local setup and lists it as cards |
+| Run /cloud-setup in Devin Desktop | `/cloud-setup` is typed and sent on Home (Local, project folder); the session finds the local setup and lists it as cards |
 | Send your skills, rules and MCPs | the cursor clicks **Send to Devin Cloud** on Bundled plugins |
 | Send your secrets | the cursor selects both `.env` secrets and clicks Send |
 | Send your environment setup | the cursor clicks Send on Blueprint; every card is **Sent** |
@@ -17,7 +17,7 @@ Desktop has no single send for all cards (only **Select all** inside Bundled plu
 Docs: https://docs.devin.ai/work-with-devin/cloud-setup
 
 ## Footage
-Real takes, all recorded at 3840x2160@60 from a 1920x1080@2x virtual display: Devin Desktop full screen with `"window.zoomLevel": 2`; Chrome in kiosk mode (dark, 175% page zoom, signed in to app.devin.ai) on the same display. Every shot is one fixed full frame: no crop, zoom or pan. The only edits are hard cuts, sped-up waiting, short holds on a shot's last frame, and the captions (`edit.py`, Pillow, SF Pro). No audio. The Desktop clicks move the real cursor, and the Desktop takes record it. The Desktop shot starts once the session opens, so the Home screen is never shown.
+Real takes, all recorded at 3840x2160@60 from a 1920x1080@2x virtual display: Devin Desktop full screen with `"window.zoomLevel": 2`; Chrome in kiosk mode (dark, 175% page zoom, signed in to app.devin.ai) on the same display. Every shot is one fixed full frame: no crop, zoom or pan. The only edits are hard cuts, sped-up waiting, short holds on a shot's last frame, and the captions (`edit.py`, Pillow, SF Pro). No audio. The Desktop clicks move the real cursor, and the Desktop takes record it. The video opens on Home, where the account's own bot shows under **Your Bots**; the first caption sits at the top while Home is on screen, then moves to the bottom when the session opens.
 
 The demo project (`~/repos/cs01f-ledger`, origin `thequantexplorer/devin-demo-churn-analysis`, a repo the org can reach) is a small Node 20 app with `package.json`, `package-lock.json`, a `Makefile` and README setup steps, plus `CLAUDE.md`, `AGENTS.md`, `.claude/skills`, `.env`, and an MCP (`cs01j-docs`, the public `@upstash/context7-mcp`) in `~/.claude.json`. All secret values were fake, and every name was fresh (`cs01j-`, `CS01J_`) so nothing showed "already in Devin".
 

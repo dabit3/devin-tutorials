@@ -3,7 +3,7 @@
 Cut the raw 4K takes into the final silent video: fixed full-screen shots, hard cuts, one plain
 caption per step.
 
-1. Devin Desktop (capture/take.mkv, take_b.mkv): /cloud-setup, then the cursor clicks Send to Devin
+1. Devin Desktop (capture/take.mkv, take_b.mkv): /cloud-setup typed and sent on Home, then the cursor clicks Send to Devin
    Cloud on Bundled plugins (skills, rules, MCPs), Secrets and Blueprint (environment setup).
 2. Devin web app (capture/web.mkv): the Cloud setup run, every item now in Devin Cloud.
 3. Devin Desktop (capture/test.mkv, report.mkv): the cursor clicks Test with Devin, a new cloud
@@ -23,7 +23,11 @@ FONT = ImageFont.truetype("/System/Library/Fonts/SFNS.ttf", 84)
 
 # (source, start, end, speed, hold, caption, caption at top): hold freezes the last frame (s).
 SEGS = [
-    (DESK, 9.60, 12.50, 1.0, 0.6, "Run /cloud-setup in Devin Desktop", False),
+    (DESK, 3.40, 4.75, 1.0, 0, "Run /cloud-setup in Devin Desktop", True),  # Home
+    (DESK, 5.10, 7.00, 1.0, 0, "Run /cloud-setup in Devin Desktop", True),  # typing; cut skips the full command list
+    (DESK, 7.00, 8.00, 2.5, 0, "Run /cloud-setup in Devin Desktop", True),
+    (DESK, 8.00, 8.93, 1.0, 0, "Run /cloud-setup in Devin Desktop", True),  # sent
+    (DESK, 8.93, 12.50, 1.0, 0.6, "Run /cloud-setup in Devin Desktop", False),  # session opens, scan
     (DESK, 141.00, 146.50, 1.0, 0, "Send your skills, rules and MCPs", False),
     (DESK, 170.00, 178.00, 2.5, 0, "Send your secrets", False),
     (DESK, 178.00, 181.20, 1.0, 0, "Send your secrets", False),
